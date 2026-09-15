@@ -20,9 +20,11 @@ models:  # Sekcja definiująca modele DBT opisane w tym pliku
       - name: order_item_id  # Kolumna z unikalnym ID pozycji zamówienia
         tests:
           - not_null:        # Wartość nie może być NULL
-              severity: error
+              config:
+                severity: error
           - unique:          # Wartości muszą być unikalne
-              severity: error
+              config:
+                severity: error
 
       - name: order_id  # ID zamówienia
         tests:
@@ -63,14 +65,16 @@ models:  # Sekcja definiująca modele DBT opisane w tym pliku
         tests:
           - not_null
           - dbt_utils.expression_is_true:  # Test sprawdzający zgodność z wyrażeniem matematycznym
-              expression: "= (item_sale_price - product_cost)"
+              arguments:
+                expression: "= (item_sale_price - product_cost)"
 
       - name: item_discount  # Rabat (cena detaliczna - sprzedażowa)
         description: "product_retail_price minus item_sale_price"
         tests:
           - not_null
           - dbt_utils.expression_is_true:
-              expression: "= (product_retail_price - item_sale_price)"
+              arguments:
+                expression: "= (product_retail_price - item_sale_price)"
 
 
   - name: int_ecommerce__first_order_created  # Drugi model — zawiera dane o pierwszym zamówieniu użytkownika

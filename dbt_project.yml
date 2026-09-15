@@ -1,6 +1,6 @@
 # Nazwa projektu dbt - powinna zawierać tylko małe litery i podkreślenia
 # Powinna odzwierciedlać organizację lub przeznaczenie projektu
-name: 'project'
+name: 'dbt_bigquery_course'  # nie 'dbt_bigquery' - ta nazwa jest zastrzeżona przez wewnętrzny pakiet makr adaptera dbt-bigquery
 
 # Wersja projektu - pozwala na zarządzanie wersjami konfiguracji
 version: '1.0.0'
@@ -8,7 +8,7 @@ version: '1.0.0'
 config-version: 2
 
 # Określa, który profil dbt zostanie użyty do połączenia z bazą danych
-profile: 'dev'
+profile: 'dbt_bigquery_course'
 
 # Ścieżki do różnych typów plików w projekcie dbt
 model-paths: ["models"]         # Katalog, w którym znajdują się modele SQL
@@ -34,27 +34,21 @@ on-run-start:
 
 # Konfiguracja domyślnego zachowania dla modeli w projekcie
 models:
-  project:
+  dbt_bigquery_course:
     +materialized: table  # Domyślna materializacja to tabela (table)
     +persist_docs:        # Zapisuje opisy kolumn w bazie danych (np. BigQuery)
       relation: true
       columns: true
-  # +hours_to_expiration: 168  # Table deletes 168 hours (7 days) after creation
     +hours_to_expiration: |
       {% if target.name == 'dev' %} 1
       {% else %} 168
       {% endif %}
 
-  +model_versioning: true  # Włącza wersjonowanie modeli
+    marts:
+      +group: sales  # Przypisanie modeli w marts do grupy "sales" (patrz models/marts/dim_orders.yml)
 
 
 # Konfiguracja domyślna dla testów w projekcie
 tests:
-  project:
+  dbt_bigquery_course:
     +severity: warn  # Wszystkie testy domyślnie ustawione jako ostrzeżenie (warn)
-
-  marts: # Model zarządzania - group
-    sales:
-      +group: sales # Model zarządzania - group
-    marketing:
-      +group: marketing # Model zarządzania - group

@@ -6,7 +6,8 @@ models:
       - name: order_id
         tests:
           - primary_key:
-              severity: error
+              config:
+                severity: error
 
       - name: user_id
         tests:
@@ -21,28 +22,37 @@ models:
         description: "When the order was returned"
         tests:
           - not_null:
-              where: "status = 'Returned'"
+              config:
+                where: "status = 'Returned'"
           - dbt_utils.expression_is_true:
-              expression: ">= delivered_at"
-              where: "delivered_at IS NOT NULL AND returned_at IS NOT NULL"
+              arguments:
+                expression: ">= delivered_at"
+              config:
+                where: "delivered_at IS NOT NULL AND returned_at IS NOT NULL"
 
       - name: delivered_at
         description: "When the order was delivered"
         tests:
           - not_null:
-              where: "returned_at IS NOT NULL OR status = 'Complete'"
+              config:
+                where: "returned_at IS NOT NULL OR status = 'Complete'"
           - dbt_utils.expression_is_true:
-              expression: ">= shipped_at"
-              where: "delivered_at IS NOT NULL AND shipped_at IS NOT NULL"
+              arguments:
+                expression: ">= shipped_at"
+              config:
+                where: "delivered_at IS NOT NULL AND shipped_at IS NOT NULL"
 
       - name: shipped_at
         description: "When the order was shipped"
         tests:
           - not_null:
-              where: "delivered_at IS NOT NULL OR status = 'Shipped'"
+              config:
+                where: "delivered_at IS NOT NULL OR status = 'Shipped'"
           - dbt_utils.expression_is_true:
-              expression: ">= created_at"
-              where: "shipped_at IS NOT NULL"
+              arguments:
+                expression: ">= created_at"
+              config:
+                where: "shipped_at IS NOT NULL"
 
       - name: status
         description: "{{ doc('status') }}"
@@ -51,17 +61,20 @@ models:
         tests:
           - not_null
           - accepted_values:
-              name: unexpected_order_status # We can name our tests to make it easier to give more meaningful errors
-              values:
-                - Processing
-                - Cancelled
-                - Shipped
-                - Complete
-                - Returned
+              arguments:
+                values:
+                  - Processing
+                  - Cancelled
+                  - Shipped
+                  - Complete
+                  - Returned
+              config:
+                name: unexpected_order_status # We can name our tests to make it easier to give more meaningful errors
 
       - name: num_items_ordered
         description: "Number of items in the order"
         tests:
           - not_null
           - dbt_expectations.expect_column_values_to_be_between:
-              min_value: 0
+              arguments:
+                min_value: 0

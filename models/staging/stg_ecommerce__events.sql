@@ -30,7 +30,9 @@ SELECT
 	browser,
 	traffic_source,
 	uri AS web_link,
-	event_type
+	event_type,
+	{# Makro zdefiniowane w macros/macro_get_brand_name.sql, tworzy UDF get_brand_name() na starcie (on-run-start) #}
+	{{ target.schema }}.get_brand_name(uri) AS brand_name
 
 FROM source
 

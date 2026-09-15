@@ -1,9 +1,9 @@
 # Szablon połączenia z BigQuery.
-# Skopiuj do project/profiles.yml (plik jest w .gitignore) albo do ~/.dbt/profiles.yml.
+# Skopiuj do profiles.yml (plik jest w .gitignore) albo do ~/.dbt/profiles.yml.
 # Wymagane zmienne środowiskowe:
 #   export BIGQUERY_PROJECT="twoj-projekt-gcp"
 #   export BIGQUERY_KEYFILE="/sciezka/do/service-account.json"
-dev: # musi pasować do `profile:` w dbt_project.yml
+dbt_bigquery_course: # musi pasować do `profile:` w dbt_project.yml
   target: dev
   outputs:
     dev:

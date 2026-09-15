@@ -1,3 +1,5 @@
+{%- set departments = dbt_utils.get_column_values(table=ref('int_ecommerce__order_items_products'), column='product_department') -%}
+
 WITH
 
 -- Aggregate measures
@@ -9,7 +11,7 @@ order_item_measures AS (
 		SUM(item_profit) AS total_profit,
 		SUM(item_discount) AS total_discount,
 
-		{% for department in dbt_utils.get_column_values(table=ref('int_ecommerce__order_items_products'), column='product_department') %}
+		{% for department in departments %}
 		SUM(IF(product_department = '{{ department }}', item_sale_price, 0)) AS total_sold_{{ department.lower() }}swear{{ "," if not loop.last }}
 		{%- endfor %}
 
@@ -32,7 +34,7 @@ SELECT
 	om.total_discount,
 
 	{% for department in departments %}
-	total_sold_{{ department.lower() }}swear{{ "," if not loop.last }}
+	om.total_sold_{{ department.lower() }}swear,
 	{%- endfor %}
 	-- In practise we'd calculate this column in the model itself, but it's
 	-- a good way to demonstrate how to use an ephemeral materialisation
