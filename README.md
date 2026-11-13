@@ -2,6 +2,7 @@
 
 ## TODO
 
+- [ ] **Model Kimballa w warstwie Gold** — fakty z jawnym ziarnem i wspólne wymiary zamiast jednego `dim_orders`. Zakres i uzasadnienie → [Planowane rozszerzenie: model Kimballa](#planowane-rozszerzenie-model-kimballa-warstwa-gold).
 - [ ] **Warstwa semantyczna (MetricFlow)** — wdrożyć metryki (przychód, konwersja, AOV) jako jeden standard dla BI. Zakres i ograniczenia → [Planowane rozszerzenie: Semantic Layer](#planowane-rozszerzenie-semantic-layer-metricflow).
 
 Projekt dbt Core zbudowany na bazie projektu szkoleniowego i rozszerzony o własne dodatki.
@@ -258,6 +259,19 @@ dbt build --profiles-dir . -s +dim_orders   # albo tylko mart i wszystko, od cze
 `dbt build` sam ładuje seed i robi snapshot - osobne `dbt seed` / `dbt snapshot` nie są potrzebne. Pomija je tylko `dbt run`. Datasety (`dbt_dev_project`, `snapshots_project`) dbt zakłada sam przed hookiem `on-run-start`, więc UDF `get_brand_name` powstaje już przy pierwszym przebiegu.
 
 Świeżości źródeł `dbt build` nie sprawdza. Żeby nie budować na starych danych, odpal najpierw `dbt source freshness --profiles-dir .` - kod wyjścia 1 (przekroczone `error_after`) oznacza: nie odpalaj builda.
+
+## Planowane rozszerzenie: model Kimballa (warstwa Gold)
+
+**Status: do zrobienia w przyszłości** (patrz [TODO](#todo)). Dziś warstwa `marts` ma jeden model, `dim_orders`, który mimo przedrostka `dim_` jest faktem na ziarnie zamówienia (sumy sprzedaży, kosztu i zysku na zamówienie).
+
+**Dlaczego Kimball, a nie jedna szeroka tabela (One Big Table).** Źródło jest relacyjne (zamówienia, pozycje zamówień, użytkownicy, produkty, centra dystrybucji), a te same wymiary obsługują kilka faktów — `dim_users` i `dim_date` łączą się z pozycjami zamówień, zamówieniami i zdarzeniami. Jedna szeroka tabela lepiej pasuje do strumienia zdarzeń, takiego jak eksport GA4, gdzie atrybuty i tak są zapisane w każdym zdarzeniu.
+
+**Zakres:**
+- fakty z jawnym, przetestowanym ziarnem: `fct_order_items` (wiersz = pozycja zamówienia), `fct_orders` (wiersz = zamówienie); test `unique` albo `dbt_utils.unique_combination_of_columns`;
+- wymiary: `dim_users`, `dim_products`, `dim_date`, `dim_distribution_centers` (SCD2 z `snapshot__distribution_centers`), klucze zastępcze `dbt_utils.generate_surrogate_key`;
+- `dim_orders` ma kontrakt, więc `fct_orders` wchodzi jako nowa wersja modelu, a stara zostaje do czasu migracji; kolumny `total_sold_*` przechodzą do atrybutu działu w `dim_products`;
+- warstwy w osobnych datasetach (`+schema`), źródła `thelook_ecommerce` pełnią rolę Bronze bez kopiowania;
+- model semantyczny z sekcji niżej opiera się po tej zmianie na `fct_orders`, nie na `dim_orders`.
 
 ## Planowane rozszerzenie: Semantic Layer (MetricFlow)
 
