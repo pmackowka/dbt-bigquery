@@ -305,6 +305,8 @@ Pełne notatki merytoryczne z pracy nad tym projektem (setup, warstwy modeli, te
 
 Ten link **działa tylko na moim koncie GitHub** — repo jest prywatne i takie zostanie. Dla każdego innego zwraca 404, to celowe, nie błąd.
 
-## Licencja
+## Pochodzenie projektu i licencja
 
-Własny kod i dokumentacja — [MIT](LICENSE). Fragmenty pochodzące z projektu szkoleniowego, na którym bazuje ten projekt, pozostają własnością ich autorów i podlegają ich warunkom; licencja MIT ich nie obejmuje.
+Projekt powstał na kursie Udemy [2025 Mastering dbt (Data Build Tool) - From Beginner to Pro](https://www.udemy.com/course/mastering-dbt-data-build-tool-bootcamp/) (Jack Colsey) i jest jego mocno przerobioną wersją. Zmiany względem projektu kursu widać w historii commitów.
+
+Własny kod i dokumentacja — [MIT](LICENSE). Fragmenty pochodzące z projektu kursu pozostają własnością autora kursu i podlegają warunkom Udemy; licencja MIT ich nie obejmuje.
