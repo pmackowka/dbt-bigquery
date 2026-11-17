@@ -1,4 +1,4 @@
-# dbt na BigQuery — analityka e-commerce
+# dbt-bigquery
 
 ## TODO
 
