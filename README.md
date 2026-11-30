@@ -81,17 +81,17 @@ flowchart LR
 
 Linia przerywana w ramce oznacza ślepą uliczkę: obiekt się buduje, ale nic go nie czyta. `stg_ecommerce__events` i UDF działają obok gałęzi `dim_orders`, bez wpływu na mart. Seed i snapshot są niezależne od modeli.
 
-Podgląd gałęzi z terminala: `uv run dbt ls -s +dim_orders --profiles-dir .` (przodkowie martu) albo `-s stg_ecommerce__orders+` (wszystko, co zależy od modelu).
+Podgląd gałęzi z terminala: `uv run --env-file .env dbt ls -s +dim_orders` (przodkowie martu) albo `-s stg_ecommerce__orders+` (wszystko, co zależy od modelu).
 
 ## Komendy dbt
 
-Komendy odpalane z katalogu repo, z prefiksem `uv run` (albo bez niego w aktywnym `.venv`). Flaga `--profiles-dir .` nie jest potrzebna: dbt najpierw szuka `profiles.yml` w bieżącym katalogu.
+Komendy odpalane z katalogu repo, z prefiksem `uv run --env-file .env` (poświadczenia, patrz Setup → 3). dbt sam znajduje `profiles.yml` w bieżącym katalogu.
 
 ### Podstawowe komendy
 
 | Komenda | Co robi | Na tabelach tego projektu | Baza? |
 |---|---|---|---|
-| `dbt debug` | Sprawdza profil, zmienne i połączenie | czy `BIGQUERY_KEYFILE` i `BIGQUERY_PROJECT` są poprawne | tak |
+| `dbt debug` | Sprawdza profil, zmienne i połączenie | czy ADC z `.env` łączy się jako `dbt-runner` | tak |
 | `dbt deps` | Instaluje pakiety z `packages.yml` do `dbt_packages/` | `dbt_utils`, `dbt_expectations` | nie |
 | `dbt parse` | Buduje graf i waliduje YAML, bez SQL-a | szybka kontrola składni; **nie** sprawdza kolumn `total_sold_*` w `dim_orders` | nie |
 | `dbt ls -s +dim_orders` | Wypisuje węzły pasujące do selektora | `dim_orders` i 5 modeli, od których zależy (3 staging, 2 intermediate) | nie |
@@ -121,35 +121,20 @@ Komendy odpalane z katalogu repo, z prefiksem `uv run` (albo bez niego w aktywny
 
 ### Targety: dev i prod
 
-Target to zestaw ustawień połączenia z `profiles.yml`. Domyślny jest `dev` (`target: dev` w profilu), więc każda komenda bez flagi pracuje na dev.
+Target to zestaw ustawień połączenia z `profiles.yml`. Domyślny jest `dev`; zmienia go `--target` albo zmienna `DBT_TARGET` (tak robi CI).
 
 ```bash
 dbt build                              # dev - domyślny target
 dbt build --target prod                # prod - jawnie, dla jednej komendy
-DBT_TARGET=prod dbt build              # prod - przez zmienną środowiskową (np. w CI)
-dbt debug --target prod                # najpierw sprawdź połączenie z prod, dopiero potem build
-```
-
-Przed pierwszym `--target prod` ustaw zmienne prod (krok 3 setupu). Target dev ich nie potrzebuje:
-
-```bash
-export BIGQUERY_PROD_PROJECT="TWOJ_PROJECT_ID_PROD"
-export BIGQUERY_PROD_KEYFILE="$HOME/.gcp/dbt-bigquery-prod.json"
+DBT_TARGET=prod dbt build              # prod - przez zmienną środowiskową (CI)
 ```
 
 | | dev | prod |
 |---|---|---|
-| Zmienne | `BIGQUERY_PROJECT`, `BIGQUERY_KEYFILE` | `BIGQUERY_PROD_PROJECT`, `BIGQUERY_PROD_KEYFILE` |
-| Dataset modeli | `dbt_dev_project` | `dbt_prod_project` |
-| Wygasanie tabel | po 1h (poza `stg_ecommerce__events`) | brak |
-| `maximum_bytes_billed` | 10 GiB | 100 GiB |
-| Snapshot | `snapshots_project` | `snapshots_project` - **ten sam dataset**, patrz niżej |
+| Dataset modeli | `dw_dev` | `dw_prod` |
+| Wygasanie tabel | po 1h (poza `stg_ecommerce__events`) | domyślne sandboxa (60 dni) |
 
-Jak dbt wie, który target: `target.name` jest dostępne w Jinja - stąd warunek `{{ 1 if target.name == 'dev' else none }}` przy `hours_to_expiration` w `dbt_project.yml`.
-
-Dwie rzeczy, których przełączenie targetu **nie** załatwia:
-- **Uprawnienia.** Brakująca zmienna prod chroni tylko przed pomyłką: odruchowe `--target prod` padnie przy parsowaniu profilu, ale tylko dopóki zmienne nie są wyeksportowane w powłoce (`~/.zshrc`, direnv, poprzedni deploy w tym samym terminalu). dbt nie sprawdza, czyj klucz wskazuje `BIGQUERY_PROD_KEYFILE` — jeśli to klucz konta dev z rolami w prod, zapis przejdzie. Realną granicą jest IAM: najczyściej osobny projekt GCP dla prod i konto dev bez ról w nim; w jednym projekcie — role nadane na poziomie datasetu, nie projektu (rola projektowa dziedziczy się na wszystkie datasety).
-- **Snapshot.** `target_schema='snapshots_project'` nie dostaje prefiksu targetu, więc przy jednym projekcie GCP dev i prod piszą do tej samej tabeli historii. Rozdziela je dopiero osobny projekt GCP dla prod.
+Oba targety są w tym samym projekcie `dbt-bigquery-bq` i działają jako to samo konto `dbt-runner`, więc target rozdziela tylko dataset, nie uprawnienia. Realną granicą byłby osobny projekt GCP dla prod z osobnym kontem usługi - w projekcie do nauki świadomie pominięte.
 
 ### Kolejność pracy
 
@@ -178,39 +163,35 @@ Dwie rzeczy, których przełączenie targetu **nie** załatwia:
 
 Wymagane narzędzia: [gcloud CLI](https://cloud.google.com/sdk/docs/install) (krok 1) i [uv](https://docs.astral.sh/uv/) (`brew install uv`, krok 2). Pythona nie trzeba instalować osobno - uv pobierze wersję z `.python-version`.
 
-Autoryzacja przez **konto serwisowe** (service account) — nie przez lokalny OAuth (`gcloud auth application-default login`). OAuth loguje CIEBIE i działa tylko na maszynie, na której go odpaliłeś; konto serwisowe to tożsamość samego projektu, przenośna (CI/CD, inny laptop, kontener) i taka, której uprawnienia widać jawnie w IAM, a nie w czyjejś sesji logowania.
+Autoryzacja przez **podszywanie się pod konto usługi** (impersonation): logujesz się swoim kontem Google, a dbt działa z uprawnieniami konta usługi `dbt-runner`. Bez pliku z kluczem JSON, który mógłby wyciec; w IAM widać, kto i jako kto działał. To samo konto usługi przejmie później GitHub Actions przez Workload Identity Federation.
 
-### 1. GCP — projekt i konto serwisowe
+Projekt działa w **sandboxie BigQuery** (bez billingu, bez karty). Ograniczenia: brak DML (`MERGE`, `INSERT`, `UPDATE`, `DELETE`), tabele i partycje wygasają po 60 dniach, 10 GiB storage na całe życie projektu (usunięcie danych nie zwraca limitu). Źródło: [BigQuery sandbox](https://docs.cloud.google.com/bigquery/docs/sandbox#limitations).
+
+### 1. GCP — projekt i konto usługi
 
 ```bash
-# Nowy projekt GCP (pomiń, jeśli używasz istniejącego)
-gcloud projects create TWOJ_PROJECT_ID --name="dbt BigQuery"
-gcloud config set project TWOJ_PROJECT_ID
+# ID projektu jest globalnie unikalne - wymyśl własne. ME = Twoje konto Google.
+PROJECT=TWOJ_PROJECT_ID
+ME=twoj-email@gmail.com
+SA=dbt-runner@$PROJECT.iam.gserviceaccount.com
 
-# BigQuery API musi być włączone w projekcie, zanim dbt się z nim połączy
-gcloud services enable bigquery.googleapis.com
+gcloud auth login
+gcloud projects create $PROJECT       # billing niepotrzebny - sandbox BigQuery
+gcloud config set project $PROJECT
+gcloud services enable bigquery.googleapis.com --project=$PROJECT
 
-# Konto serwisowe dedykowane pod dbt (nie Twoje osobiste konto Google)
-gcloud iam service-accounts create dbt-bigquery \
-  --display-name="dbt BigQuery"
+gcloud iam service-accounts create dbt-runner --project=$PROJECT --display-name="dbt runner"
 
-# Rola dataEditor: tworzenie/nadpisywanie/kasowanie tabel i widoków w datasetach projektu
-# (dbt run/build robi to non-stop — bez tej roli każdy build padnie na permission denied)
-gcloud projects add-iam-policy-binding TWOJ_PROJECT_ID \
-  --member="serviceAccount:dbt-bigquery@TWOJ_PROJECT_ID.iam.gserviceaccount.com" \
-  --role="roles/bigquery.dataEditor"
+# dataEditor: tworzenie i nadpisywanie tabel; jobUser: uruchamianie zapytań. Osobne role - jedna bez drugiej nie wystarczy.
+gcloud projects add-iam-policy-binding $PROJECT --member=serviceAccount:$SA --role=roles/bigquery.dataEditor --condition=None
+gcloud projects add-iam-policy-binding $PROJECT --member=serviceAccount:$SA --role=roles/bigquery.jobUser --condition=None
 
-# Rola jobUser: uruchamianie zapytań (query jobs) rozliczanych na ten projekt
-# (dataEditor sam w sobie NIE pozwala odpalać zapytań - to świadomie rozdzielone uprawnienie)
-gcloud projects add-iam-policy-binding TWOJ_PROJECT_ID \
-  --member="serviceAccount:dbt-bigquery@TWOJ_PROJECT_ID.iam.gserviceaccount.com" \
-  --role="roles/bigquery.jobUser"
+# Twoje konto może wystawiać krótkotrwałe tokeny konta usługi - zamiast klucza JSON.
+gcloud iam service-accounts add-iam-policy-binding $SA --project=$PROJECT --member=user:$ME --role=roles/iam.serviceAccountTokenCreator
 
-# Klucz JSON - POZA folderem tego repo (np. ~/.gcp/), żeby żaden przyszły `git add -A`
-# nie mógł go złapać niezależnie od .gitignore
-mkdir -p ~/.gcp
-gcloud iam service-accounts keys create ~/.gcp/dbt-bigquery.json \
-  --iam-account=dbt-bigquery@TWOJ_PROJECT_ID.iam.gserviceaccount.com
+# ADC (Application Default Credentials) jako konto usługi - z nich korzysta dbt (method: oauth).
+gcloud auth application-default login --impersonate-service-account=$SA
+gcloud auth application-default print-access-token > /dev/null && echo "ADC OK"
 ```
 
 Dataset źródłowy `bigquery-public-data.thelook_ecommerce` jest publiczny — Google nadaje odczyt każdej uwierzytelnionej tożsamości GCP, więc powyższe role nic tam nie zmieniają i nic dodatkowego nie trzeba nadawać. Zapytania są tanie (mały dataset, w granicach darmowego 1 TB/miesiąc), ale rozliczane na `TWOJ_PROJECT_ID`, nie na `bigquery-public-data`.
@@ -237,28 +218,28 @@ Samo przypięcie adaptera nie wystarcza: dbt-core i kilkadziesiąt pakietów pod
 
 ### 3. Konfiguracja połączenia
 
-```bash
-cp profiles.yml.example profiles.yml   # profiles.yml jest w .gitignore - nigdy go nie commituj
-export BIGQUERY_PROJECT="TWOJ_PROJECT_ID"
-export BIGQUERY_KEYFILE="$HOME/.gcp/dbt-bigquery.json"
+`profiles.yml` jest w repo - nie ma w nim sekretów (`method: oauth`, czyli ADC). Lokalnie ADC dla tego repo leży w osobnym katalogu konfiguracji gcloud, żeby nie nadpisać ADC innych projektów na tym samym komputerze; wskazuje go `GOOGLE_APPLICATION_CREDENTIALS` w `.env` (w `.gitignore`).
 
-dbt deps --profiles-dir .    # instaluje pakiety z packages.yml do dbt_packages/
-dbt debug --profiles-dir .   # weryfikuje połączenie PRZED pierwszym run - najczęstszy błąd
-                              # na tym etapie to literówka w BIGQUERY_PROJECT albo zła ścieżka klucza
+```bash
+CLOUDSDK_CONFIG=~/.config/gcloud-dbt-bigquery gcloud auth application-default login --impersonate-service-account=$SA
+echo "GOOGLE_APPLICATION_CREDENTIALS=$HOME/.config/gcloud-dbt-bigquery/application_default_credentials.json" > .env
+
+uv run --env-file .env dbt deps
+uv run --env-file .env dbt debug   # "All checks passed!" = połączenie jako dbt-runner działa
 ```
 
-Target `prod` ma **osobne** zmienne (`BIGQUERY_PROD_PROJECT`, `BIGQUERY_PROD_KEYFILE`) i celowo nie spada na zmienne dev. Do pracy lokalnej nie są potrzebne — dbt renderuje tylko wybrany target. Żeby odpalić `--target prod`, trzeba mieć drugie konto serwisowe (najlepiej w osobnym projekcie GCP) utworzone tak samo jak w kroku 1; wtedy konto dev może dostać prawo zapisu wyłącznie do własnych datasetów `dbt_dev_*`, a przypadkowy `--target prod` na laptopie z samym kluczem dev pada na brakującej zmiennej, zamiast nadpisać prod. Uzasadnienie w komentarzu w `profiles.yml.example`.
+Bez `--env-file .env` dbt weźmie domyślne ADC komputera, czyli zadziała jako inna tożsamość albo nie połączy się wcale.
 
 ### 4. Pierwszy build
 
 ```bash
-dbt build --profiles-dir .               # seed + snapshot + run + test w kolejności DAG-a
-dbt build --profiles-dir . -s +dim_orders   # albo tylko mart i wszystko, od czego zależy
+uv run --env-file .env dbt build                  # seed + snapshot + run + test w kolejności DAG-a
+uv run --env-file .env dbt build -s +dim_orders   # albo tylko mart i wszystko, od czego zależy
 ```
 
-`dbt build` sam ładuje seed i robi snapshot - osobne `dbt seed` / `dbt snapshot` nie są potrzebne. Pomija je tylko `dbt run`. Datasety (`dbt_dev_project`, `snapshots_project`) dbt zakłada sam przed hookiem `on-run-start`, więc UDF `get_brand_name` powstaje już przy pierwszym przebiegu.
+`dbt build` sam ładuje seed i robi snapshot - osobne `dbt seed` / `dbt snapshot` nie są potrzebne. Pomija je tylko `dbt run`. Datasety (`dw_dev`, `snapshots_project`) dbt zakłada sam przed hookiem `on-run-start`, więc UDF `get_brand_name` powstaje już przy pierwszym przebiegu.
 
-Świeżości źródeł `dbt build` nie sprawdza. Żeby nie budować na starych danych, odpal najpierw `dbt source freshness --profiles-dir .` - kod wyjścia 1 (przekroczone `error_after`) oznacza: nie odpalaj builda.
+Świeżości źródeł `dbt build` nie sprawdza. Żeby nie budować na starych danych, odpal najpierw `dbt source freshness` - kod wyjścia 1 (przekroczone `error_after`) oznacza: nie odpalaj builda.
 
 ## Planowane rozszerzenie: model Kimballa (warstwa Gold)
 

@@ -1,0 +1,27 @@
+# Bez sekretów, więc w repo: poświadczenia daje ADC (method: oauth), a nie plik z kluczem.
+# Lokalnie ADC wskazuje GOOGLE_APPLICATION_CREDENTIALS z .env (podszywanie się pod dbt-runner),
+# w GitHub Actions ustawia ją google-github-actions/auth (WIF) - ten sam profil działa w obu miejscach.
+ecommerce_analytics:
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: dbt-bigquery-bq
+      dataset: dw_dev
+      location: US  # tam leży bigquery-public-data.thelook_ecommerce; inna lokalizacja = błąd zapytania
+      threads: 8
+      job_execution_timeout_seconds: 300
+      job_retries: 1
+      # Limit zeskanowanych bajtów na zapytanie: timeout nie zatrzyma zapytania, które w 20 s przeczyta kilka TB.
+      maximum_bytes_billed: 10737418240  # 10 GiB
+    prod:
+      type: bigquery
+      method: oauth
+      project: dbt-bigquery-bq
+      dataset: dw_prod
+      location: US
+      threads: 8
+      job_execution_timeout_seconds: 300
+      job_retries: 1
+      maximum_bytes_billed: 10737418240

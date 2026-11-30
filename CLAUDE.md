@@ -4,7 +4,7 @@
 
 Projekt przechodzimy od zera, w kolejności zależności, tak jakby powstawał dziś. Poprawki z code review (Claude + Codex, 2026-11-30) wchodzą przy pliku, którego dotyczą.
 
-1. [ ] Środowisko: projekt sandbox, ADC z podszywaniem się pod konto usługi, `profiles.yml.example`, `dbt_project.yml`.
+1. [ ] Środowisko: projekt sandbox, ADC z podszywaniem się pod konto usługi, `profiles.yml`, `dbt_project.yml`.
 2. [ ] Bronze: `sources` dla `thelook_ecommerce`.
 3. [ ] Silver: staging (jeden model na tabelę źródłową + YAML z testami), potem intermediate.
 4. [ ] Gold: gwiazda Kimballa (`fct_orders`, `fct_order_items`, wspólne wymiary) zamiast `dim_orders` — README, sekcja „Planowane rozszerzenie: model Kimballa”.
@@ -33,13 +33,10 @@ Projekt dbt Core (BigQuery) zbudowany na bazie projektu szkoleniowego, rozszerzo
 ```bash
 uv sync && source .venv/bin/activate     # środowisko 1:1 z uv.lock; alternatywa bez aktywacji: uv run dbt ...
 
-cp profiles.yml.example profiles.yml     # profiles.yml jest w .gitignore, nigdy nie commitować
-export BIGQUERY_PROJECT="twoj-projekt-gcp"
-export BIGQUERY_KEYFILE="/sciezka/do/service-account.json"
-
-dbt deps --profiles-dir .
-dbt parse --profiles-dir .               # weryfikacja bez połączenia z BigQuery
-dbt build --profiles-dir .               # seed + snapshot + run + test, wymaga żywego połączenia
+# profiles.yml w repo (method: oauth, bez sekretów); ADC tego repo w ~/.config/gcloud-dbt-bigquery, wskazane w .env
+uv run --env-file .env dbt deps
+uv run --env-file .env dbt parse         # weryfikacja bez połączenia z BigQuery
+uv run --env-file .env dbt build         # seed + snapshot + run + test, wymaga żywego połączenia
 ```
 
 Python przez uv: zależności bezpośrednie w `pyproject.toml`, pełny lock z hashami w `uv.lock`, interpreter w `.python-version`. Nowy pakiet → `uv add <pakiet>` (nie `pip install` — `uv sync` usuwa wszystko spoza locka). `uv.lock` nie edytować ręcznie.
@@ -73,7 +70,7 @@ Notatki merytoryczne z pracy nad projektem (setup, warstwy modeli, governance, J
 
 ## Środowisko GCP
 
-- Osobny projekt GCP tylko dla tego repo, **sandbox BigQuery bez billingu** (nie `api-ingestion-lab-bq` — limit 10 GiB i pula WIF byłyby wspólne). Konsekwencje:
+- Projekt `dbt-bigquery-bq` (konto usługi `dbt-runner`, role `bigquery.dataEditor` + `bigquery.jobUser`) tylko dla tego repo, **sandbox BigQuery bez billingu** (nie `api-ingestion-lab-bq` — limit 10 GiB i pula WIF byłyby wspólne). Konsekwencje:
   - brak DML (`MERGE`, `INSERT`, `UPDATE`, `DELETE`) — modele jako `table`/`view`, bez `incremental`; snapshot przeżywa tylko pierwszy przebieg;
   - tabele i partycje wygasają po 60 dniach — partycja z datą starszą niż 60 dni prawdopodobnie wygasa od razu (do sprawdzenia przy pierwszym buildzie);
   - 10 GiB storage na całe życie projektu (usunięcie danych nie zwraca limitu) — CI ma budować z `--empty`.
@@ -82,7 +79,7 @@ Notatki merytoryczne z pracy nad projektem (setup, warstwy modeli, governance, J
 ## Konwencje
 
 - Kod i nazwy po angielsku, komentarze po polsku. Komentarz zostaje tylko wtedy, gdy tłumaczy nieoczywistą decyzję (dlaczego tak, a nie inaczej); opis tego, co robi funkcja dbt albo BigQuery, wycinać — to jest w dokumentacji.
-- `profiles.yml` i `.user.yml` nigdy nie trafiają do repo — tylko `profiles.yml.example` z `env_var()`.
+- `profiles.yml` jest w repo, bo nie ma sekretów (ADC). `.env` i `.user.yml` nigdy nie trafiają do repo.
 - Repo jest (lub docelowo będzie) publiczne jako portfolio reskillingu — przy każdej zmianie sprawdzać, czy nie wchodzą dane wrażliwe (klucze, nazwy klientów, ID projektów GCP).
 - Nazwa kursu i platformy szkoleniowej tylko w sekcji README „Pochodzenie projektu i licencja” (atrybucja). W kodzie i pozostałej dokumentacji neutralnie: „projekt szkoleniowy”, „materiał źródłowy”, „projekt referencyjny”. Bez udawania wdrożenia produkcyjnego czy pracy dla klienta.
 - Commity: prefiks Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `ci:`, `build:`, `chore:`, `perf:`, `revert:`) + opis po polsku w trybie rozkazującym, ≤ 72 znaki, bezpośrednio na `main`, bez stopek Claude'a.
