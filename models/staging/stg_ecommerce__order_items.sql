@@ -1,18 +1,17 @@
-{# Staging: pozycje zamówień (thelook_ecommerce.order_items), źródło dla int_ecommerce__order_items_products #}
+{# Silver: jeden wiersz = pozycja zamówienia. id ze źródła dostaje nazwę order_item_id - jak klucz obcy w innych modelach. #}
 WITH source AS (
 	SELECT *
-
 	FROM {{ source('thelook_ecommerce', 'order_items') }}
 )
 
 SELECT
-	-- IDs
+	-- Klucze
 	id AS order_item_id,
 	order_id,
 	user_id,
 	product_id,
 
-	-- Other columns
+	-- Kwoty
 	sale_price AS item_sale_price
 
 FROM source
