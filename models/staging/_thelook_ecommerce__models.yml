@@ -1,0 +1,83 @@
+# Opisy i testy modeli staging thelook_ecommerce - jeden plik na źródło (konwencja dbt).
+# Severity: error dla kluczy i kolumn pod złączeniami/agregacjami (zatrzymuje modele zależne),
+# reszta dziedziczy warn z dbt_project.yml (wpis w logu, build leci dalej).
+version: 2
+
+models:
+  - name: stg_ecommerce__orders
+    description: "Jeden wiersz = zamówienie."
+    columns:
+      - name: order_id
+        description: "Klucz główny zamówienia."
+        data_tests:
+          - primary_key:  # generic własny (tests/generic) - not_null + unique w jednym
+              config:
+                severity: error
+
+      - name: user_id
+        description: "Klient, który złożył zamówienie."
+        data_tests:
+          - not_null:  # generic wbudowany
+              config:
+                severity: error
+
+      - name: created_at
+        description: "Moment złożenia zamówienia (UTC)."
+        data_tests:
+          - not_null:  # generic wbudowany
+              config:
+                severity: error
+
+      - name: shipped_at
+        description: "Moment wysyłki (UTC). NULL, dopóki nie wysłano."
+        data_tests:
+          - not_null:  # generic wbudowany
+              config:
+                where: "status IN ('Shipped', 'Complete', 'Returned')"
+          - dbt_utils.expression_is_true:  # generic z paczki dbt_utils
+              arguments:
+                expression: ">= created_at"
+              config:
+                where: "shipped_at IS NOT NULL"
+
+      - name: delivered_at
+        description: "Moment doręczenia (UTC). NULL, dopóki nie doręczono."
+        data_tests:
+          - not_null:  # generic wbudowany
+              config:
+                where: "status IN ('Complete', 'Returned')"
+          - dbt_utils.expression_is_true:  # generic z paczki dbt_utils
+              arguments:
+                expression: ">= shipped_at"
+              config:
+                where: "delivered_at IS NOT NULL"
+
+      - name: returned_at
+        description: "Moment zwrotu (UTC). Wypełniony tylko dla status = 'Returned'."
+        data_tests:
+          - not_null:  # generic wbudowany
+              config:
+                where: "status = 'Returned'"
+          - dbt_utils.expression_is_true:  # generic z paczki dbt_utils
+              arguments:
+                expression: ">= delivered_at"
+              config:
+                where: "returned_at IS NOT NULL"
+
+      - name: status
+        description: "{{ doc('status') }}"
+        data_tests:
+          - not_null  # generic wbudowany - accepted_values przepuszcza NULL
+          - accepted_values:  # generic wbudowany
+              # name obok arguments, nie w config - inaczej dbt go ignoruje i generuje własną nazwę.
+              name: unexpected_order_status
+              arguments:
+                values: ['Processing', 'Cancelled', 'Shipped', 'Complete', 'Returned']
+
+      - name: num_items_ordered
+        description: "Liczba pozycji w zamówieniu, deklarowana przez źródło."
+        data_tests:
+          - not_null  # generic wbudowany
+          - dbt_utils.expression_is_true:  # generic z paczki dbt_utils
+              arguments:
+                expression: ">= 1"
