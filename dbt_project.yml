@@ -1,7 +1,7 @@
-name: 'ecommerce_analytics'  # nie 'dbt_bigquery' - koliduje z wewnętrznym pakietem makr adaptera, dbt parse rzuca hard error
+name: 'dbt_bigquery_bq'  # jak projekt GCP; myślniki niedozwolone, a samo 'dbt_bigquery' koliduje z pakietem makr adaptera
 version: '1.0.0'
 config-version: 2
-profile: 'ecommerce_analytics'
+profile: 'dbt_bigquery_bq'
 
 clean-targets:
   - "target"
@@ -13,7 +13,7 @@ on-run-start:
   - "{{ get_brand_name() }}"
 
 models:
-  ecommerce_analytics:
+  dbt_bigquery_bq:
     # Opisy z YAML trafiają do metadanych BigQuery - widać je w konsoli i BI, nie tylko w dbt docs.
     +persist_docs:
       relation: true
@@ -33,6 +33,6 @@ models:
       +group: sales
 
 data_tests:
-  ecommerce_analytics:
+  dbt_bigquery_bq:
     # warn nie zatrzymuje builda. Kolumny pod joinami i agregacjami dostają error w YAML modelu.
     +severity: warn

@@ -1,7 +1,7 @@
 # Bez sekretów, więc w repo: poświadczenia daje ADC (method: oauth), a nie plik z kluczem.
 # Lokalnie ADC wskazuje GOOGLE_APPLICATION_CREDENTIALS z .env (podszywanie się pod dbt-runner),
 # w GitHub Actions ustawia ją google-github-actions/auth (WIF) - ten sam profil działa w obu miejscach.
-ecommerce_analytics:
+dbt_bigquery_bq:
   target: "{{ env_var('DBT_TARGET', 'dev') }}"
   outputs:
     dev:
