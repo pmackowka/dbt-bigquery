@@ -1,22 +1,21 @@
-{# Staging: zamówienia (thelook_ecommerce.orders), baza dla dim_orders i int_ecommerce__first_order_created #}
+{# Silver: jeden wiersz = zamówienie. Tylko nazwy i wybór kolumn - bez złączeń i logiki biznesowej. #}
 WITH source AS (
 	SELECT *
-
 	FROM {{ source('thelook_ecommerce', 'orders') }}
 )
 
 SELECT
-	-- IDs
+	-- Klucze
 	order_id,
 	user_id,
 
-	-- Timestamps
+	-- Czas (TIMESTAMP w UTC)
 	created_at,
-	returned_at,
-	delivered_at,
 	shipped_at,
+	delivered_at,
+	returned_at,
 
-	-- Other columns
+	-- Atrybuty
 	status,
 	num_of_item AS num_items_ordered
 
