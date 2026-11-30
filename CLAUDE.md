@@ -88,7 +88,33 @@ Notatki merytoryczne z pracy nad projektem (setup, warstwy modeli, governance, J
 
 1. Jeden krok = jeden plik. Wyjątek: zmiana, która nie działa bez drugiego pliku (np. kolumna w modelu i jej opis w YAML) — wtedy nazwij oba pliki w podsumowaniu. Proponuj tylko jeden następny krok.
 2. Zmianę zapisuj od razu w plikach i zostaw niezacommitowaną — Piotr przegląda ją w Cursorze jako „Modified”.
-3. W terminalu podsumowanie w krótkich punktach: **co, po co, dlaczego** (do powtórki przed rozmową), wynik `dbt build` i weryfikacja „na czerwono” (na chwilę psujesz model albo dane testu, pokazujesz padający test, przywracasz). Bez wklejania kodu.
-4. Przy każdym kroku podaj komendy, które Piotr wpisałby sam w terminalu bez Claude Code (np. `uv run --env-file .env dbt build -s stg_ecommerce__orders`, `dbt test -s ...`, `dbt show -s ... --limit 10`) — z jednym zdaniem, co sprawdza każda. Piotr uczy się przez samodzielne wykonanie, więc komendy są częścią kroku, nie dodatkiem. Podgląd danych: `dbt show ... --output json` (tabela tekstowa obcina kolumny do szerokości terminala). Krok z modelem kończy się czystym SQL-em BigQuery (wynik `dbt compile`) na samym dole, pod linią z „Dalej” — do wklejenia w konsolę BigQuery.
+3. Weryfikacja „na czerwono” przy każdym kroku: na chwilę psujesz model albo dane testu, pokazujesz padający test, przywracasz. Bez wklejania kodu (poza blokiem SQL niżej).
+4. Komendy w odpowiedzi: dbt zawsze przez `uv run --env-file .env dbt ...`; podgląd danych `dbt show ... --output json` (tabela tekstowa obcina kolumny do szerokości terminala). Krok z modelem kończy się czystym SQL-em BigQuery (wynik `dbt compile`) pod linią „Sprawdź” — do wklejenia w konsolę BigQuery.
 5. „Dalej” = Piotr przejrzał zmianę. Najpierw commit + push tej jednej zmiany, potem następny krok. Nie zbieraj kilku zmian w jeden push.
 6. Przed commitem: grep staged diffu po `~/.config/git/forbidden-patterns.txt`; autor `git -c user.name=Piotr -c user.email=pmackowka@gmail.com`.
+
+### Format odpowiedzi w kroku pracy
+
+Wspólny dla `api-ingestion-lab` i `dbt-bigquery` (uzgodniony 2026-11-30) — zmiana tylko w obu repo naraz.
+
+```
+<Wynik kroku w jednym zdaniu, z liczbami>. Commit `<hash>` (`<plik>`) jest wypchnięty.
+
+**Krok: <etap> — `<ścieżka/pliku>`** (niezacommitowany[; drugi plik, jeśli jeden bez drugiego nie działa])
+- **Co:** <jedno zdanie: co powstało albo się zmieniło>
+- **Po co:** <jedno zdanie: jaki problem rozwiązuje>
+- **Dlaczego <decyzja>:** <po jednym punkcie na każdą nieoczywistą decyzję albo poprawkę>
+- **Weryfikacja:** <wynik z liczbami>. Na czerwono: <co zepsułem → co padło>, potem przywróciłem.
+
+**Komendy do tego kroku:**
+- `cd /Users/p/Documents/dev/<repo>[/<podfolder>] && <komenda>`: <co sprawdza, jedno zdanie>.
+
+Sprawdź: diff w Cursorze; po „Dalej” commit `<prefiks>: <opis po polsku>`, potem `<następny krok>`.
+```
+
+- Kolejność sekcji stała: wynik + commit → krok (co / po co / dlaczego / weryfikacja) → komendy → „Sprawdź: …”. Blok specyficzny dla repo (np. SQL z `dbt compile` w `dbt-bigquery`) — tylko pod linią „Sprawdź”.
+- Punkty: pogrubiona etykieta + dwukropek + jedno zdanie (~20 słów); bez nagłówków `#` i akapitów spinających.
+- Komendy: 2–4, takie, które Piotr wpisze sam bez Claude Code; każda zaczyna się od `cd` z pełną ścieżką, bo Piotr bywa w różnych katalogach.
+- Gdy nie ma commita (pierwszy krok, odpowiedź bez zmiany w repo) — pierwsza linia to sam wynik.
+- Długość: zwykle 150–250 słów. Pytanie zamknięte → pierwsze słowo „Tak”/„Nie”, maks. 3 punkty, bez szablonu kroku.
+- Pytania do Piotra w sprawach wspólnych dla obu repo zadaje sesja `api-ingestion-lab` (tryb pytań); odpowiedzi przekazuje do `dbt-bigquery` przez Herdr.
