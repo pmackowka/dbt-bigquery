@@ -56,7 +56,7 @@ macros/                                    — Jinja, w tym UDF-y z hooka on-run
 analyses/                                  — SQL eksploracyjny, tylko dbt compile
 ```
 
-Nazwa projektu i profilu: `ecommerce_analytics` (NIE `dbt_bigquery` — ta nazwa koliduje z wewnętrznym pakietem makr adaptera dbt-bigquery, dbt parse rzuca wtedy hard error).
+Nazwa projektu i profilu dbt: `dbt_bigquery_bq` — jak projekt GCP `dbt-bigquery-bq`, z podkreślnikami, bo dbt nie dopuszcza myślników. Samo `dbt_bigquery` odpada: koliduje z wewnętrznym pakietem makr adaptera dbt-bigquery, dbt parse rzuca wtedy hard error.
 
 ## Historia repo — ważne dla kontekstu
 
@@ -88,6 +88,7 @@ Notatki merytoryczne z pracy nad projektem (setup, warstwy modeli, governance, J
 
 1. Jeden krok = jeden plik. Wyjątek: zmiana, która nie działa bez drugiego pliku (np. kolumna w modelu i jej opis w YAML) — wtedy nazwij oba pliki w podsumowaniu. Proponuj tylko jeden następny krok.
 2. Zmianę zapisuj od razu w plikach i zostaw niezacommitowaną — Piotr przegląda ją w Cursorze jako „Modified”.
-3. W terminalu podsumowanie: co i dlaczego, wynik `dbt build` i weryfikacja „na czerwono” (na chwilę psujesz model albo dane testu, pokazujesz padający test, przywracasz). Bez wklejania kodu.
-4. „Dalej” = Piotr przejrzał zmianę. Najpierw commit + push tej jednej zmiany, potem następny krok. Nie zbieraj kilku zmian w jeden push.
-5. Przed commitem: grep staged diffu po `~/.config/git/forbidden-patterns.txt`; autor `git -c user.name=Piotr -c user.email=pmackowka@gmail.com`.
+3. W terminalu podsumowanie w krótkich punktach: **co, po co, dlaczego** (do powtórki przed rozmową), wynik `dbt build` i weryfikacja „na czerwono” (na chwilę psujesz model albo dane testu, pokazujesz padający test, przywracasz). Bez wklejania kodu.
+4. Przy każdym kroku podaj komendy, które Piotr wpisałby sam w terminalu bez Claude Code (np. `uv run --env-file .env dbt build -s stg_ecommerce__orders`, `dbt test -s ...`, `dbt show -s ... --limit 10`) — z jednym zdaniem, co sprawdza każda. Piotr uczy się przez samodzielne wykonanie, więc komendy są częścią kroku, nie dodatkiem.
+5. „Dalej” = Piotr przejrzał zmianę. Najpierw commit + push tej jednej zmiany, potem następny krok. Nie zbieraj kilku zmian w jeden push.
+6. Przed commitem: grep staged diffu po `~/.config/git/forbidden-patterns.txt`; autor `git -c user.name=Piotr -c user.email=pmackowka@gmail.com`.
