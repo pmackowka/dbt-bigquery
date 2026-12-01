@@ -7,7 +7,7 @@ Projekt przechodzimy od zera, w kolejności zależności, tak jakby powstawał d
 1. [ ] Środowisko: projekt sandbox, ADC z podszywaniem się pod konto usługi, `profiles.yml`, `dbt_project.yml`.
 2. [ ] Bronze: `sources` dla `thelook_ecommerce`.
 3. [ ] Silver: staging (jeden model na tabelę źródłową + YAML z testami), potem intermediate.
-4. [ ] Gold: gwiazda Kimballa (`fct_orders`, `fct_order_items`, wspólne wymiary) zamiast `dim_orders` — README, sekcja „Planowane rozszerzenie: model Kimballa”.
+4. [ ] Gold: gwiazda Kimballa (`fct_orders`, `fct_order_items`, wspólne wymiary) zamiast `dim_orders`, z kontraktami na modelach gold — README, sekcja „Planowane rozszerzenie: model Kimballa”.
 5. [ ] Seed i snapshot (snapshot w sandboxie tylko pierwszy przebieg).
 6. [ ] Warstwa semantyczna (MetricFlow) w YAML, odpytywana lokalnie przez CLI `mf` (bez płatnego dbt platform) — README, sekcja „Planowane rozszerzenie: Semantic Layer”.
 7. [ ] GitHub Actions: `ci.yml` (PR) i `pipeline.yml` (main) z Workload Identity Federation.
@@ -51,7 +51,7 @@ models/intermediate/  int_ecommerce__*     — joiny i agregacje pośrednie
 models/marts/         dim_orders           — finalna tabela biznesowa
 seeds/                                     — dane z CSV
 snapshots/             scd2                — SCD2 dla distribution_centers
-tests/                                     — singular + generic (własny test primary_key)
+tests/                                     — testy singular
 macros/                                    — Jinja, w tym UDF-y z hooka on-run-start
 analyses/                                  — SQL eksploracyjny, tylko dbt compile
 ```
@@ -79,6 +79,7 @@ Notatki merytoryczne z pracy nad projektem (setup, warstwy modeli, governance, J
 ## Konwencje
 
 - Kod i nazwy po angielsku, komentarze po polsku. Komentarz zostaje tylko wtedy, gdy tłumaczy nieoczywistą decyzję (dlaczego tak, a nie inaczej); opis tego, co robi funkcja dbt albo BigQuery, wycinać — to jest w dokumentacji.
+- YAML (`sources`, modele, seedy) jak w `api-ingestion-lab`: bez nagłówków i komentarzy opisowych; jedyny komentarz to linia nad każdym testem z jego typem (`# generic wbudowany`, `# generic z paczki`, `# generic własny`, później `# warstwa semantyczna`), bez powodu po dwukropku; nad blokiem kontraktu `# kontrakt`. Wiedza z dłuższych komentarzy idzie do README.
 - `profiles.yml` jest w repo, bo nie ma sekretów (ADC). `.env` i `.user.yml` nigdy nie trafiają do repo.
 - Repo jest (lub docelowo będzie) publiczne jako portfolio reskillingu — przy każdej zmianie sprawdzać, czy nie wchodzą dane wrażliwe (klucze, nazwy klientów, ID projektów GCP).
 - Nazwa kursu i platformy szkoleniowej tylko w sekcji README „Pochodzenie projektu i licencja” (atrybucja). W kodzie i pozostałej dokumentacji neutralnie: „projekt szkoleniowy”, „materiał źródłowy”, „projekt referencyjny”. Bez udawania wdrożenia produkcyjnego czy pracy dla klienta.
@@ -88,8 +89,8 @@ Notatki merytoryczne z pracy nad projektem (setup, warstwy modeli, governance, J
 
 1. Jeden krok = jeden plik. Wyjątek: zmiana, która nie działa bez drugiego pliku (np. kolumna w modelu i jej opis w YAML) — wtedy nazwij oba pliki w podsumowaniu. Proponuj tylko jeden następny krok.
 2. Zmianę zapisuj od razu w plikach i zostaw niezacommitowaną — Piotr przegląda ją w Cursorze jako „Modified”.
-3. Weryfikacja „na czerwono” przy każdym kroku: na chwilę psujesz model albo dane testu, pokazujesz padający test, przywracasz. Bez wklejania kodu (poza blokiem SQL niżej).
-4. Komendy w odpowiedzi: dbt zawsze przez `uv run --env-file .env dbt ...`; podgląd danych `dbt show ... --output json` (tabela tekstowa obcina kolumny do szerokości terminala). Krok z modelem kończy się czystym SQL-em BigQuery (wynik `dbt compile`) pod linią „Sprawdź” — do wklejenia w konsolę BigQuery.
+3. Weryfikacja „na czerwono” przy każdym kroku: na chwilę psujesz model albo dane testu, pokazujesz padający test, przywracasz. Bez wklejania kodu.
+4. Komendy w odpowiedzi: dbt zawsze przez `uv run --env-file .env dbt ...`; podgląd danych `dbt show ... --output json` (tabela tekstowa obcina kolumny do szerokości terminala). Bez bloku SQL w odpowiedzi: w krokach z modelem albo testem pierwsza komenda drukuje SQL dla BigQuery (`dbt compile -s <węzeł> --indirect-selection empty -q`). Odpowiedź w kroku maks. ~200 słów (decyzja Piotra 2026-12-01).
 5. „Dalej” = Piotr przejrzał zmianę. Najpierw commit + push tej jednej zmiany, potem następny krok. Nie zbieraj kilku zmian w jeden push.
 6. Przed commitem: grep staged diffu po `~/.config/git/forbidden-patterns.txt`; autor `git -c user.name=Piotr -c user.email=pmackowka@gmail.com`.
 
