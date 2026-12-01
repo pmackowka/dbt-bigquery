@@ -7,7 +7,6 @@
 #   [natywny dbt]      wbudowany w dbt-core (not_null, unique, accepted_values, relationships)
 #   [dbt_utils]        pakiet dbt-labs/dbt_utils - wywołanie z prefiksem dbt_utils.
 #   [dbt_expectations] pakiet metaplane/dbt_expectations - wywołanie z prefiksem dbt_expectations.
-#   [własny]           generic test z tests/generic/ (primary_key) - bez prefiksu, jak natywny
 version: 2
 
 groups:
@@ -59,8 +58,10 @@ models:
       - name: order_id
         data_type: INTEGER
         tests:
-          # Generic test z tests/generic/test_primary_key.sql - dbt sam przekazuje model i kolumnę.
-          - primary_key:  # [własny]
+          - unique:  # [natywny dbt]
+              config:
+                severity: error
+          - not_null:  # [natywny dbt]
               config:
                 severity: error
           - relationships:  # [natywny dbt]
