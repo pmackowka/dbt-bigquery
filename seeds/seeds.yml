@@ -1,34 +1,21 @@
-# Dokumentacja, testy i typy dla seed_distribution_centers_new.csv. Seed ładuje dbt seed albo
-# dbt build (dbt run go pomija), testuje się go jak zwykły model.
-# Pochodzenie testów - tag w komentarzu przy każdym teście:
-#   [natywny dbt]      wbudowany w dbt-core (not_null, unique, accepted_values, relationships)
-#   [dbt_utils]        pakiet dbt-labs/dbt_utils - wywołanie z prefiksem dbt_utils.
-#   [własny]           generic test z tests/generic/ (primary_key) - bez prefiksu, jak natywny
-version: 2
-
 seeds:
   - name: seed_distribution_centers_new
-    # Opis mówi, CZYM są dane: trzy tabele mają prawie tę samą nazwę (źródło, snapshot, ten seed),
-    # więc bez tego seed wygląda jak duplikat źródła - a to centra, których w źródle NIE MA.
-    # Seed nie ma konsumenta (brak ref()) - świadomie izolowany przykład; w realnym projekcie
-    # sens nadałby mu dopiero UNION ALL ze źródłem.
     description: >
       Dwa nowe centra dystrybucji (id 11-12: Miami FL, Denver CO), nieobecne w publicznym źródle
       thelook_ecommerce.distribution_centers. Przykład danych ładowanych do hurtowni ręcznie z pliku
       CSV, dopóki nie zaczną płynąć z systemu źródłowego - nie kopia ani nadpisanie źródła.
-    # Kolumny seeda dokumentuje i testuje się dokładnie tak samo jak kolumny zwykłego modelu.
     columns:
       - name: id
-        tests:
-          - not_null  # [natywny dbt]
-          - unique  # [natywny dbt]
+        data_tests:
+          # generic wbudowany
+          - not_null
+          # generic wbudowany
+          - unique
       - name: name
         description: "Distribution center name"
       - name: latitude
       - name: longitude
 
-    # Typy jawnie, bo auto-detekcja z CSV zgaduje z zawartości: kolumna z samymi liczbami całkowitymi
-    # stanie się INTEGER i pęknie przy pierwszej wartości z przecinkiem dopisanej później.
     config:
       column_types:
         id: INTEGER
