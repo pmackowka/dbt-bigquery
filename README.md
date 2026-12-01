@@ -26,7 +26,7 @@ Projekt dbt Core zbudowany na bazie projektu szkoleniowego i rozszerzony o włas
 11. logs/                 ⚙️ (każda komenda dbt) log przebiegu, poza repo
 12. target/               ⚙️ (dbt parse / compile / build) skompilowany SQL i manifest, poza repo
 13. models/staging/       ✍️ _thelook_ecommerce__sources.yml, stg_ecommerce__* (SQL) + _thelook_ecommerce__models.yml
-14. models/documents/     ✍️ bloki opisów doc() używane w YAML
+14. models/staging/_thelook_ecommerce__docs.md ✍️ bloki opisów doc() używane w YAML
 15. macros/               ✍️ makra Jinja
 16. models/intermediate/  ✍️ int_ecommerce__* — złączenia i agregacje pośrednie
 17. tests/                ✍️ testy singular
