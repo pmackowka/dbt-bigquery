@@ -1,4 +1,4 @@
-{# Intermediate: łączy stg_ecommerce__order_items z produktami (v2), liczy item_profit/item_discount dla dim_orders #}
+{# Intermediate: łączy stg_ecommerce__order_items z produktami, liczy item_profit/item_discount dla dim_orders #}
 {#
 	Ten model MUSI zostać table/view, choć nikt go nie odpytuje wprost i wygląda na kandydata do
 	ephemeral: dim_orders.sql skanuje go dbt_utils.get_column_values(), które rzuca twardy błąd dla
@@ -13,8 +13,7 @@ WITH products AS (
 		cost AS product_cost,
 		retail_price AS product_retail_price
 
-	-- FROM {{ ref('stg_ecommerce__products') }}
-	FROM {{ ref('stg_ecommerce__products', version=2) }} -- Model zarządzania – wersjonowanie modeli 
+	FROM {{ ref('stg_ecommerce__products') }}
 
 )
 

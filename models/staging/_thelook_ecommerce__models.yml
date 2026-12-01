@@ -1,5 +1,3 @@
-version: 2
-
 models:
   - name: stg_ecommerce__orders
     description: "Zamówienia; jeden wiersz = zamówienie."
@@ -146,3 +144,64 @@ models:
           - dbt_utils.expression_is_true:
               arguments:
                 expression: ">= 0"
+
+  - name: stg_ecommerce__products
+    description: "Produkty z katalogu; jeden wiersz = produkt."
+    columns:
+      - name: product_id
+        description: "Klucz główny produktu."
+        data_tests:
+          # generic wbudowany
+          - unique:
+              config:
+                severity: error
+          # generic wbudowany
+          - not_null:
+              config:
+                severity: error
+      - name: brand
+        description: "Marka produktu."
+      - name: department
+        description: "Dział: Men albo Women."
+        data_tests:
+          # generic wbudowany
+          - not_null
+          # generic wbudowany
+          - accepted_values:
+              arguments:
+                values: ['Men', 'Women']
+              config:
+                severity: error
+      - name: cost
+        description: "Bieżący koszt zakupu produktu."
+        data_tests:
+          # generic wbudowany
+          - not_null
+          # generic z paczki
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: retail_price
+        description: "Bieżąca cena katalogowa."
+        data_tests:
+          # generic wbudowany
+          - not_null
+          # generic z paczki
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= cost"
+
+  - name: stg_ecommerce__events
+    description: "Zdarzenia w serwisie (odsłony, koszyk, zakup); jeden wiersz = zdarzenie."
+    columns:
+      - name: event_id
+        description: "Klucz główny zdarzenia."
+        data_tests:
+          # generic wbudowany
+          - unique:
+              config:
+                severity: error
+          # generic wbudowany
+          - not_null:
+              config:
+                severity: error
