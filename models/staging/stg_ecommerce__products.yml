@@ -4,7 +4,6 @@
 # Pochodzenie testów - tag w komentarzu przy każdym teście:
 #   [natywny dbt]      wbudowany w dbt-core (not_null, unique, accepted_values, relationships)
 #   [dbt_utils]        pakiet dbt-labs/dbt_utils - wywołanie z prefiksem dbt_utils.
-#   [dbt_expectations] pakiet metaplane/dbt_expectations - wywołanie z prefiksem dbt_expectations.
 #   [własny]           generic test z tests/generic/ (primary_key) - bez prefiksu, jak natywny
 version: 2  # Wersja schematu pliku YAML, używana przez dbt do walidacji formatu
 
@@ -26,17 +25,17 @@ models:
         description: "How much the product cost the business to purchase"
         tests:
           - not_null  # [natywny dbt] Każdy produkt musi mieć przypisany koszt
-          - dbt_expectations.expect_column_values_to_be_between:  # [dbt_expectations] Oczekujemy wartości >= 0
+          - dbt_utils.expression_is_true:  # [dbt_utils] Oczekujemy wartości >= 0
               arguments:
-                min_value: 0
+                expression: ">= 0"
 
       - name: retail_price  # Cena sprzedaży produktu w sklepie online
         description: "How much the product retails for on the online store"
         tests:
           - not_null  # [natywny dbt] Cena nie może być pusta
-          - dbt_expectations.expect_column_values_to_be_between:  # [dbt_expectations] Spodziewamy się wartości >= 0
+          - dbt_utils.expression_is_true:  # [dbt_utils] Spodziewamy się wartości >= 0
               arguments:
-                min_value: 0
+                expression: ">= 0"
           - dbt_utils.expression_is_true:  # [dbt_utils] Cena sprzedaży musi być większa lub równa kosztowi
               arguments:
                 expression: ">= cost"
