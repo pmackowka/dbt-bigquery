@@ -1,0 +1,8 @@
+functions:
+  - name: get_brand_name
+    description: "Marka z adresu strony, np. /department/men/category/active/brand/columbia → columbia."
+    arguments:
+      - name: web_link
+        data_type: STRING
+    returns:
+      data_type: STRING
