@@ -10,16 +10,30 @@ Projekt dbt Core zbudowany na bazie projektu szkoleniowego i rozszerzony o włas
 
 ## Struktura
 
+✍️ = plik piszesz ręcznie · ⚙️ = powstaje sam po komendzie (w nawiasie której) · numer = kolejność tworzenia
+
 ```
-models/
-  staging/       # stg_ecommerce__* — jeden model na tabelę źródłową
-  intermediate/   # int_ecommerce__* — joiny i agregacje pośrednie
-  marts/          # dim_orders — finalna tabela biznesowa
-seeds/            # dane z CSV
-snapshots/        # SCD2 dla distribution_centers
-tests/            # testy singular
-macros/           # makra Jinja, w tym UDF-y tworzone przez hook on-run-start
-analyses/         # zapytania eksploracyjne (dbt compile, bez materializacji)
+ 1. pyproject.toml        ✍️ zależności Pythona (adapter dbt-bigquery)
+ 2. .python-version       ✍️ wersja interpretera
+ 3. uv.lock               ⚙️ (uv lock / uv add) pełne drzewo zależności z hashami
+ 4. .venv/                ⚙️ (uv sync) środowisko Pythona, poza repo
+ 5. profiles.yml          ✍️ połączenie z BigQuery (bez sekretów)
+ 6. .env                  ✍️ ścieżka do ADC tego repo, poza repo
+ 7. dbt_project.yml       ✍️ konfiguracja projektu dbt
+ 8. packages.yml          ✍️ pakiety dbt
+ 9. package-lock.yml      ⚙️ (dbt deps) dokładne wersje pakietów
+10. dbt_packages/         ⚙️ (dbt deps) zainstalowane pakiety, poza repo
+11. logs/                 ⚙️ (każda komenda dbt) log przebiegu, poza repo
+12. target/               ⚙️ (dbt parse / compile / build) skompilowany SQL i manifest, poza repo
+13. models/staging/       ✍️ _thelook_ecommerce__sources.yml, stg_ecommerce__* (SQL) + _thelook_ecommerce__models.yml
+14. models/documents/     ✍️ bloki opisów doc() używane w YAML
+15. macros/               ✍️ makra Jinja
+16. models/intermediate/  ✍️ int_ecommerce__* — złączenia i agregacje pośrednie
+17. tests/                ✍️ testy singular
+18. models/marts/         ✍️ dim_orders — finalna tabela biznesowa
+19. seeds/                ✍️ dane z CSV
+20. snapshots/            ✍️ SCD2 dla distribution_centers
+21. analyses/             ✍️ zapytania eksploracyjne (tylko dbt compile)
 ```
 
 ## Lineage (DAG)
@@ -92,7 +106,7 @@ Komendy odpalane z katalogu repo, z prefiksem `uv run --env-file .env` (poświad
 | Komenda | Co robi | Na tabelach tego projektu | Baza? |
 |---|---|---|---|
 | `dbt debug` | Sprawdza profil, zmienne i połączenie | czy ADC z `.env` łączy się jako `dbt-runner` | tak |
-| `dbt deps` | Instaluje pakiety z `packages.yml` do `dbt_packages/` | `dbt_utils`, `dbt_expectations` | nie |
+| `dbt deps` | Instaluje pakiety z `packages.yml` do `dbt_packages/` | `dbt_utils` | nie |
 | `dbt parse` | Buduje graf i waliduje YAML, bez SQL-a | szybka kontrola składni; **nie** sprawdza kolumn `total_sold_*` w `dim_orders` | nie |
 | `dbt ls -s +dim_orders` | Wypisuje węzły pasujące do selektora | `dim_orders` i 5 modeli, od których zależy (3 staging, 2 intermediate) | nie |
 | `dbt compile -s dim_orders` | Renderuje Jinja do czystego SQL w `target/compiled/` | widać wygenerowane kolumny per dział i wklejone CTE `first_order_created` | tak |
