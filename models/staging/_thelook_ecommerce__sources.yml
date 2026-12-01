@@ -1,13 +1,10 @@
-# Bronze: publiczny dataset Google z syntetycznym sklepem odzieżowym. Nie kopiujemy go - staging czyta wprost.
 version: 2
 
 sources:
   - name: thelook_ecommerce
     database: bigquery-public-data
-    description: "Syntetyczny sklep internetowy z odzieżą, generowany codziennie przez Google."
+    description: "Syntetyczny sklep z odzieżą, generowany codziennie przez Google; bronze bez kopiowania."
     config:
-      # Bez loaded_at_field dbt bierze czas ostatniej modyfikacji tabeli z metadanych BigQuery.
-      # created_at się nie nadaje: generator wpisuje daty z przyszłości (sprawdzone 2026-11-30).
       freshness:
         warn_after: {count: 24, period: hour}
         error_after: {count: 48, period: hour}
@@ -15,12 +12,12 @@ sources:
       - name: orders
         description: "Jeden wiersz = zamówienie. Klucz: order_id."
       - name: order_items
-        description: "Jeden wiersz = pozycja zamówienia. Klucz: id. Łączy się z orders po order_id i z products po product_id."
+        description: "Jeden wiersz = pozycja zamówienia. Klucz: id."
       - name: products
         description: "Jeden wiersz = produkt z katalogu (bieżący koszt i cena). Klucz: id."
       - name: users
         description: "Jeden wiersz = klient. Klucz: id."
       - name: events
-        description: "Jeden wiersz = zdarzenie w serwisie (odsłona, koszyk, zakup). Klucz: id."
+        description: "Jeden wiersz = zdarzenie w serwisie. Klucz: id."
       - name: distribution_centers
-        description: "Jeden wiersz = centrum dystrybucji. Klucz: id. Źródło snapshotu SCD2."
+        description: "Jeden wiersz = centrum dystrybucji. Klucz: id."
