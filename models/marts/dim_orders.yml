@@ -6,7 +6,6 @@
 # Pochodzenie testów - tag w komentarzu przy każdym teście:
 #   [natywny dbt]      wbudowany w dbt-core (not_null, unique, accepted_values, relationships)
 #   [dbt_utils]        pakiet dbt-labs/dbt_utils - wywołanie z prefiksem dbt_utils.
-#   [dbt_expectations] pakiet metaplane/dbt_expectations - wywołanie z prefiksem dbt_expectations.
 version: 2
 
 groups:
@@ -110,54 +109,54 @@ models:
         description: "Sum of item_sale_price for the whole order"
         tests:
           - not_null  # [natywny dbt]
-          - dbt_expectations.expect_column_values_to_be_between:  # [dbt_expectations]
+          - dbt_utils.expression_is_true:  # [dbt_utils]
               arguments:
-                min_value: 0
+                expression: ">= 0"
 
       - name: total_product_cost
         data_type: FLOAT64
         description: "Sum of product_cost for the whole order"
         tests:
           - not_null  # [natywny dbt]
-          - dbt_expectations.expect_column_values_to_be_between:  # [dbt_expectations]
+          - dbt_utils.expression_is_true:  # [dbt_utils]
               arguments:
-                min_value: 0
+                expression: ">= 0"
 
       - name: total_profit
         data_type: FLOAT64
         description: "Sum of (item_sale_price - product_cost) for the whole order"
         tests:
           - not_null  # [natywny dbt]
-          - dbt_expectations.expect_column_values_to_be_between:  # [dbt_expectations]
+          - dbt_utils.expression_is_true:  # [dbt_utils]
               arguments:
-                min_value: 0
+                expression: ">= 0"
 
       - name: total_discount
         data_type: FLOAT64
         description: "Sum of (product_retail_price - item_sale_price) for the whole order"
         tests:
           - not_null  # [natywny dbt]
-          - dbt_expectations.expect_column_values_to_be_between:  # [dbt_expectations]
+          - dbt_utils.expression_is_true:  # [dbt_utils]
               arguments:
-                min_value: 0
+                expression: ">= 0"
 
       - name: total_sold_menswear
         data_type: FLOAT64
         description: "Sum of item_sale_price for items in the Menswear department for this order"
         tests:
           - not_null  # [natywny dbt]
-          - dbt_expectations.expect_column_values_to_be_between:  # [dbt_expectations]
+          - dbt_utils.expression_is_true:  # [dbt_utils]
               arguments:
-                min_value: 0
+                expression: ">= 0"
 
       - name: total_sold_womenswear
         data_type: FLOAT64
         description: "Sum of item_sale_price for items in the Womenswear department for this order"
         tests:
           - not_null  # [natywny dbt]
-          - dbt_expectations.expect_column_values_to_be_between:  # [dbt_expectations]
+          - dbt_utils.expression_is_true:  # [dbt_utils]
               arguments:
-                min_value: 0
+                expression: ">= 0"
 
     # Column from int_ecommerce__first_order_created
       - name: days_since_first_order
@@ -165,6 +164,6 @@ models:
         description: "How many days there were between a user's first order and this one"
         tests:
           - not_null  # [natywny dbt]
-          - dbt_expectations.expect_column_values_to_be_between:  # [dbt_expectations]
+          - dbt_utils.expression_is_true:  # [dbt_utils]
               arguments:
-                min_value: 0
+                expression: ">= 0"
