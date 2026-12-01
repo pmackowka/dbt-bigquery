@@ -56,8 +56,7 @@ flowchart LR
         events["stg_ecommerce__events<br/>(incremental)"]
         orders["stg_ecommerce__orders<br/>(table)"]
         items["stg_ecommerce__order_items<br/>(table, kontrakt)"]
-        prod_v1["stg_ecommerce__products v1<br/>(table, deprecation 2026-12-31)"]
-        prod_v2["stg_ecommerce__products v2<br/>(table, latest, pin: ref version=2)"]
+        products["stg_ecommerce__products<br/>(view)"]
     end
 
     subgraph int["Intermediate"]
@@ -76,13 +75,12 @@ flowchart LR
     s_events --> events
     s_orders --> orders
     s_items --> items
-    s_products --> prod_v1
-    s_products --> prod_v2
+    s_products --> products
     s_dc --> snapshot
     udf -.-> events
 
     orders --> first_order
-    prod_v2 --> oip
+    products --> oip
     items --> oip
 
     orders --> dim_orders
@@ -90,7 +88,7 @@ flowchart LR
     first_order --> dim_orders
 
     classDef deadEnd stroke-dasharray: 5 5
-    class events,prod_v1,seed,s_unused deadEnd
+    class events,seed,s_unused deadEnd
 ```
 
 Linia przerywana w ramce oznacza ślepą uliczkę: obiekt się buduje, ale nic go nie czyta. `stg_ecommerce__events` i UDF działają obok gałęzi `dim_orders`, bez wpływu na mart. Seed i snapshot są niezależne od modeli.
