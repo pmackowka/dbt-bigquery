@@ -17,7 +17,7 @@ models/
   marts/          # dim_orders — finalna tabela biznesowa
 seeds/            # dane z CSV
 snapshots/        # SCD2 dla distribution_centers
-tests/            # testy singular i generic (m.in. własny test primary_key)
+tests/            # testy singular
 macros/           # makra Jinja, w tym UDF-y tworzone przez hook on-run-start
 analyses/         # zapytania eksploracyjne (dbt compile, bez materializacji)
 ```
