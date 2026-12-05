@@ -10,18 +10,9 @@ dbt_bigquery_bq:
       project: dbt-bigquery-bq
       dataset: dw_dev
       location: US  # tam leży bigquery-public-data.thelook_ecommerce; inna lokalizacja = błąd zapytania
-      threads: 8
-      job_execution_timeout_seconds: 300
-      job_retries: 1
-      # Limit zeskanowanych bajtów na zapytanie: timeout nie zatrzyma zapytania, które w 20 s przeczyta kilka TB.
-      maximum_bytes_billed: 10737418240  # 10 GiB
     prod:
       type: bigquery
       method: oauth
       project: dbt-bigquery-bq
       dataset: dw_prod
       location: US
-      threads: 8
-      job_execution_timeout_seconds: 300
-      job_retries: 1
-      maximum_bytes_billed: 10737418240
