@@ -194,6 +194,8 @@ models:
   - name: stg_ecommerce__events
     description: "Zdarzenia w serwisie (odsłony, koszyk, zakup); jeden wiersz = zdarzenie."
     columns:
+      - name: brand_name
+        description: "Marka wyciągnięta z web_link funkcją get_brand_name; NULL, gdy adres nie ma /brand/."
       - name: event_id
         description: "Klucz główny zdarzenia."
         data_tests:
