@@ -6,8 +6,8 @@ WITH source AS (
 
 SELECT
 	-- Klucze
-	order_id,
-	user_id,
+	order_id,  -- identyfikator zamówienia (np. 56685)
+	user_id,  -- identyfikator klienta (np. 45647)
 
 	-- Czas (TIMESTAMP w UTC)
 	created_at,

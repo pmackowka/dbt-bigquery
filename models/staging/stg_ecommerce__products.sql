@@ -6,7 +6,7 @@ WITH source AS (
 
 SELECT
 	-- Klucze
-	id AS product_id,
+	id AS product_id,  -- identyfikator produktu (np. 18733)
 
 	-- Atrybuty
 	brand,

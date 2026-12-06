@@ -6,9 +6,9 @@ WITH source AS (
 
 SELECT
 	-- Klucze
-	id AS event_id,
-	user_id,
-	session_id,
+	id AS event_id,  -- identyfikator zdarzenia (np. 930448)
+	user_id,  -- identyfikator klienta (np. 71681)
+	session_id,  -- identyfikator sesji (np. 62fb30b8-427f-4d49-8fff-e9a0082e58bf)
 
 	-- Czas (TIMESTAMP w UTC)
 	created_at,

@@ -1,4 +1,4 @@
-{# Silver: jeden wiersz = pozycja zamówienia. id ze źródła dostaje nazwę order_item_id - jak klucz obcy w innych modelach. #}
+{# Silver: jeden wiersz = jeden produkt w zamówieniu. id ze źródła dostaje nazwę order_item_id - jak klucz obcy w innych modelach. #}
 WITH source AS (
 	SELECT *
 	FROM {{ source('thelook_ecommerce', 'order_items') }}
@@ -6,10 +6,10 @@ WITH source AS (
 
 SELECT
 	-- Klucze
-	id AS order_item_id,
-	order_id,
-	user_id,
-	product_id,
+	id AS order_item_id,  -- jeden unikalny produkt w zamówieniu (np. 82198)
+	order_id,  -- identyfikator zamówienia (np. 56685)
+	user_id,  -- identyfikator klienta (np. 45647)
+	product_id,  -- identyfikator produktu (np. 18733)
 
 	-- Kwoty
 	sale_price AS item_sale_price
