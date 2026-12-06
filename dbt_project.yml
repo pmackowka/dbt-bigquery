@@ -7,11 +7,6 @@ clean-targets:
   - "target"
   - "dbt_packages"
 
-# Tymczasowo: UDF get_brand_name dla stg_ecommerce__events. Przy kroku staging events przechodzi
-# na natywny UDF dbt (functions/), który wchodzi do lineage i nie tworzy się przy każdej komendzie.
-on-run-start:
-  - "{{ get_brand_name() }}"
-
 models:
   dbt_bigquery_bq:
     # Opisy z YAML trafiają do metadanych BigQuery - widać je w konsoli i BI, nie tylko w dbt docs.
