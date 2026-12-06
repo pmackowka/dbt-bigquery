@@ -1,11 +1,5 @@
-{# Intermediate: łączy stg_ecommerce__order_items z produktami, liczy item_profit/item_discount dla dim_orders #}
-{#
-	Ten model MUSI zostać table/view, choć nikt go nie odpytuje wprost i wygląda na kandydata do
-	ephemeral: dim_orders.sql skanuje go dbt_utils.get_column_values(), które rzuca twardy błąd dla
-	modelu ephemeral (czyta information schema, więc potrzebuje relacji w bazie). Błąd wyszedłby
-	w INNYM pliku niż zmieniony. Testy z int_ecommerce.yml nie są przeszkodą - dbt wkleja ephemeral
-	jako CTE także do testów - ale przy ephemeral każdy z 10 testów przeliczałby join od nowa.
-#}
+{# Silver: jeden wiersz = jeden produkt w zamówieniu (zamówienie ma ich kilka), z danymi produktu, marżą (item_profit) i rabatem (item_discount). Czyta go dim_orders. #}
+{# Nie ephemeral: dim_orders pyta bazę o listę działów z tego modelu (dbt_utils.get_column_values), więc musi istnieć w BigQuery jako widok. #}
 WITH products AS (
 	SELECT
 		product_id,
@@ -19,21 +13,21 @@ WITH products AS (
 
 SELECT
 
-	-- IDs
-	order_items.order_item_id,
-	order_items.order_id,
-	order_items.user_id,
-	order_items.product_id,
+	-- Klucze
+	order_items.order_item_id,  -- jeden unikalny produkt w zamówieniu (np. 82198)
+	order_items.order_id,  -- identyfikator zamówienia (np. 56685)
+	order_items.user_id,  -- identyfikator klienta (np. 45647)
+	order_items.product_id,  -- identyfikator produktu (np. 18733)
 
-	-- Order item data
+	-- Z order_items
 	order_items.item_sale_price,
 
-	-- Product data
+	-- Z products (bieżący koszt i cena)
 	products.product_department,
 	products.product_cost,
 	products.product_retail_price,
 
-	-- Calculated fields
+	-- Wyliczenia na jednej pozycji
 	order_items.item_sale_price - products.product_cost AS item_profit,
 	products.product_retail_price - order_items.item_sale_price AS item_discount
 
