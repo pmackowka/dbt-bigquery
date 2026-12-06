@@ -1,17 +1,11 @@
-{#
-	Data pierwszego zamówienia per user_id - dim_orders liczy z niej days_since_first_order.
-
-	ephemeral: wynik używany w jednym miejscu, prosta agregacja - nie ma po co trzymać osobnej tabeli.
-	dbt wkleja tę logikę jako CTE do dim_orders (i do testu z int_ecommerce.yml). Koszt: modelu nie
-	da się odpytać w konsoli, bo nie ma go w bazie, a debugowanie wymaga czytania skompilowanego SQL.
-#}
+{# Silver: jeden wiersz = jeden klient z datą jego pierwszego zamówienia. Czyta go dim_orders (days_since_first_order). #}
+{# Ephemeral: używany w jednym miejscu, więc dbt wkleja go jako CTE do dim_orders. Nie ma go w BigQuery, więc nie odpytasz go w konsoli. #}
 {{
 	config(materialized='ephemeral')
 }}
 
-
 SELECT
-	user_id,
+	user_id,  -- identyfikator klienta (np. 45647)
 	MIN(created_at) AS first_order_created_at
 
 FROM {{ ref('stg_ecommerce__orders') }}
