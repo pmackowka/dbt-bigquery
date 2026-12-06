@@ -1,0 +1,16 @@
+# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt test -s path:models/staging/_thelook_ecommerce__unit_tests.yml
+unit_tests:
+  # unit
+  - name: test_events_extracts_brand_name
+    model: stg_ecommerce__events
+    given:
+      - input: source('thelook_ecommerce', 'events')
+        rows:
+          - {id: 1, uri: /department/women/category/leggings/brand/ililily}
+          - {id: 2, uri: /department/men/category/active/brand/columbia}
+          - {id: 3, uri: /cancel}
+    expect:
+      rows:
+        - {event_id: 1, brand_name: ililily}
+        - {event_id: 2, brand_name: columbia}
+        - {event_id: 3, brand_name: null}
