@@ -1,12 +1,13 @@
 {#
-	Makro typu 3 (operacja) - zmodyfikowana kopia generate_base_model z dbt-labs/codegen: generuje
-	szkielet modelu staging z metadanych kolumn źródła (z rename id -> <tabela>_id).
-	Pakietu codegen celowo nie ma w packages.yml - makro projektu i tak wygrywa z makrem pakietu
-	o tej samej nazwie, a kopia używa tylko wbudowanych funkcji dbt.
+	Drukuje w logu gotowy szkielet modelu staging dla tabeli źródłowej, żeby nie przepisywać kolumn ręcznie.
+	Nic nie zapisuje ani nie buduje - wynik kopiujesz do nowego pliku .sql.
 	Wywołanie: dbt run-operation generate_base_model --args '{"source_name": "thelook_ecommerce", "table_name": "orders"}'
-	Wynik trafia tylko do logu - trzeba go ręcznie wkleić do nowego pliku .sql.
+
+	Zmodyfikowana kopia generate_base_model z dbt-labs/codegen (Apache-2.0, https://github.com/dbt-labs/dbt-codegen):
+	kolumna id dostaje nazwę <tabela>_id, usunięty parametr case_sensitive_cols.
+	Pakietu codegen nie ma w packages.yml - makro projektu wygrywa z makrem pakietu o tej samej nazwie.
 #}
-{% macro generate_base_model(source_name, table_name, case_sensitive_cols=False, materialized=None) %}
+{% macro generate_base_model(source_name, table_name, materialized=None) %}
 
 {%- set source_relation = source(source_name, table_name) -%}
 
