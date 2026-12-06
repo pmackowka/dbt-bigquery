@@ -1,4 +1,5 @@
 {# Silver: jeden wiersz = zamówienie. Tylko nazwy i wybór kolumn - bez złączeń i logiki biznesowej. #}
+{# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt build -s stg_ecommerce__orders --indirect-selection cautious #}
 WITH source AS (
 	SELECT *
 	FROM {{ source('thelook_ecommerce', 'orders') }}

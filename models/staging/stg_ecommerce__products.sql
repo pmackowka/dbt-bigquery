@@ -1,4 +1,5 @@
 {# Silver: jeden wiersz = produkt z katalogu. Koszt i cena są bieżące - źródło nie trzyma historii cen. #}
+{# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt build -s stg_ecommerce__products --indirect-selection cautious #}
 WITH source AS (
 	SELECT *
 	FROM {{ source('thelook_ecommerce', 'products') }}

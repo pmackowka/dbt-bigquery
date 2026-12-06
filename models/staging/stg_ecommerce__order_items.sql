@@ -1,4 +1,5 @@
 {# Silver: jeden wiersz = jeden produkt w zamówieniu. id ze źródła dostaje nazwę order_item_id - jak klucz obcy w innych modelach. #}
+{# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt build -s stg_ecommerce__order_items --indirect-selection cautious #}
 WITH source AS (
 	SELECT *
 	FROM {{ source('thelook_ecommerce', 'order_items') }}
