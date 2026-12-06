@@ -1,0 +1,18 @@
+# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt test -s path:models/intermediate/_intermediate__unit_tests.yml
+unit_tests:
+  - name: test_order_items_products_calculates_profit_and_discount
+    model: int_ecommerce__order_items_products
+    given:
+      - input: ref('stg_ecommerce__order_items')
+        rows:
+          - {order_item_id: 1, order_id: 10, product_id: 100, item_sale_price: 80}
+          - {order_item_id: 2, order_id: 10, product_id: 999, item_sale_price: 50}
+          - {order_item_id: 3, order_id: 11, product_id: 100, item_sale_price: 100}
+      - input: ref('stg_ecommerce__products')
+        rows:
+          - {product_id: 100, department: Men, cost: 30, retail_price: 100}
+    expect:
+      rows:
+        - {order_item_id: 1, order_id: 10, product_department: Men, item_profit: 50, item_discount: 20}
+        - {order_item_id: 2, order_id: 10, product_department: null, item_profit: null, item_discount: null}
+        - {order_item_id: 3, order_id: 11, product_department: Men, item_profit: 70, item_discount: 0}
