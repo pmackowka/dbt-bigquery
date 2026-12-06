@@ -1,4 +1,5 @@
 {# Silver: jeden wiersz = jeden produkt w zamówieniu (zamówienie ma ich kilka), z danymi produktu, marżą (item_profit) i rabatem (item_discount). Czyta go dim_orders. #}
+{# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt build -s int_ecommerce__order_items_products --indirect-selection cautious #}
 {# Nie ephemeral: dim_orders pyta bazę o listę działów z tego modelu (dbt_utils.get_column_values), więc musi istnieć w BigQuery jako widok. #}
 WITH products AS (
 	SELECT
