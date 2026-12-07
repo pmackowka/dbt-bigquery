@@ -142,10 +142,17 @@ models:
       # kontrakt
       contract:
         enforced: true
+    # warstwa semantyczna
+    semantic_model:
+      enabled: true
     columns:
       - name: user_id
         data_type: INT64
         description: "Klucz główny klienta."
+        # warstwa semantyczna
+        entity:
+          type: primary
+          name: customer
         data_tests:
           # generic wbudowany
           - unique:
@@ -183,6 +190,9 @@ models:
       - name: gender
         data_type: STRING
         description: "Płeć klienta: F albo M."
+        # warstwa semantyczna
+        dimension:
+          type: categorical
         data_tests:
           # generic wbudowany
           - accepted_values:
@@ -193,12 +203,21 @@ models:
       - name: country
         data_type: STRING
         description: "Kraj klienta."
+        # warstwa semantyczna
+        dimension:
+          type: categorical
       - name: state
         data_type: STRING
         description: "Stan lub region klienta."
+        # warstwa semantyczna
+        dimension:
+          type: categorical
       - name: city
         data_type: STRING
         description: "Miasto klienta; NULL, gdy źródło podało tekst 'null'."
+        # warstwa semantyczna
+        dimension:
+          type: categorical
         data_tests:
           # generic z paczki
           - dbt_utils.expression_is_true:
@@ -209,6 +228,9 @@ models:
       - name: traffic_source
         data_type: STRING
         description: "Kanał, z którego klient przyszedł."
+        # warstwa semantyczna
+        dimension:
+          type: categorical
 
   - name: fct_order_items
     description: "Fakt pozycji zamówień; jeden wiersz = jeden produkt w zamówieniu, z czasem zamówienia (UTC i Europe/Warsaw) i kwotami."
