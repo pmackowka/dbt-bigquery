@@ -1,3 +1,4 @@
+# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt build -s path:models/staging --indirect-selection cautious
 models:
   - name: stg_ecommerce__orders
     description: "Zamówienia; jeden wiersz = zamówienie."
