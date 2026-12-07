@@ -1,0 +1,57 @@
+models:
+  - name: dim_date
+    description: "Wymiar daty; jeden wiersz = dzień kalendarzowy w Europe/Warsaw, od 2019-01-01 do dziś + 7 dni."
+    config:
+      access: public  # każdy model projektu może zrobić ref('dim_date'); domyślnie protected
+      # kontrakt
+      contract:  # dbt porównuje nazwy i typy kolumn z SELECT-a z tym YAML-em
+        enforced: true  # niezgodność zatrzymuje build przed zapisem tabeli; w YAML muszą być wszystkie kolumny z data_type
+    # warstwa semantyczna
+    time_spine:  # oznacza model jako oś czasu (jeden wiersz = dzień) dla MetricFlow: dni bez zamówień, sumy narastające, okna czasowe
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        data_type: DATE
+        description: "Dzień kalendarzowy; klucz łączący z datami w faktach."
+        # warstwa semantyczna
+        granularity: day
+        data_tests:
+          # generic wbudowany
+          - unique:
+              config:
+                severity: error
+          # generic wbudowany
+          - not_null:
+              config:
+                severity: error
+          # generic z paczki
+          - dbt_utils.sequential_values:
+              arguments:
+                interval: 1
+                datepart: day
+              config:
+                severity: error
+      - name: year
+        data_type: INT64
+        description: "Rok."
+      - name: month
+        data_type: INT64
+        description: "Miesiąc (1-12)."
+      - name: iso_week
+        data_type: INT64
+        description: "Numer tygodnia według ISO 8601 (tydzień od poniedziałku)."
+      - name: iso_day_of_week
+        data_type: INT64
+        description: "Dzień tygodnia według ISO 8601; 1 = poniedziałek, 7 = niedziela."
+        data_tests:
+          # generic wbudowany
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7]
+                quote: false
+      - name: is_weekend
+        data_type: BOOL
+        description: "TRUE dla soboty i niedzieli."
+        data_tests:
+          # generic wbudowany
+          - not_null
