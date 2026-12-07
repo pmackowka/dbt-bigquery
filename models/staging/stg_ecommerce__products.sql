@@ -20,3 +20,16 @@ SELECT
 	retail_price
 
 FROM source
+
+{#
+Przykładowy wynik w BigQuery (zdjęcie z dnia generowania, nie kontrakt): 7 kolumn, trzy pierwsze wiersze wg product_id. Czasy bez Z.
+| kolumna      | typ     | wiersz 1                                 | wiersz 2                                 | wiersz 3                                 |
+|--------------|---------|------------------------------------------|------------------------------------------|------------------------------------------|
+| product_id   | INT64   | 1                                        | 2                                        | 3                                        |
+| product_name | STRING  | Seven7 Women's Long Sleeve Stripe Belte… | Calvin Klein Women's MSY Crew Neck Roll… | Calvin Klein Jeans Women's Solid Flyawa… |
+| category     | STRING  | Tops & Tees                              | Tops & Tees                              | Tops & Tees                              |
+| brand        | STRING  | Seven7                                   | Calvin Klein                             | Calvin Klein Jeans                       |
+| department   | STRING  | Women                                    | Women                                    | Women                                    |
+| cost         | FLOAT64 | 27.04799991566688                        | 36.626499919220805                       | 41.004999860189855                       |
+| retail_price | FLOAT64 | 49.0                                     | 69.5                                     | 69.5                                     |
+#}

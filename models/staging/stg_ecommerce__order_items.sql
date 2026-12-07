@@ -16,3 +16,14 @@ SELECT
 	sale_price AS item_sale_price
 
 FROM source
+
+{#
+Przykładowy wynik w BigQuery (zdjęcie z dnia generowania, nie kontrakt): 5 kolumn, trzy pierwsze wiersze wg order_item_id. Czasy bez Z.
+| kolumna         | typ     | wiersz 1          | wiersz 2          | wiersz 3 |
+|-----------------|---------|-------------------|-------------------|----------|
+| order_item_id   | INT64   | 1                 | 2                 | 3        |
+| order_id        | INT64   | 1                 | 2                 | 3        |
+| user_id         | INT64   | 1                 | 2                 | 3        |
+| product_id      | INT64   | 17714             | 945               | 19911    |
+| item_sale_price | FLOAT64 | 80.26000213623048 | 45.08000183105469 | 264.0    |
+#}
