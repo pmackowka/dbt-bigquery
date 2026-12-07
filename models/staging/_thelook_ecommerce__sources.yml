@@ -1,3 +1,4 @@
+# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt source freshness -s source:thelook_ecommerce
 sources:
   - name: thelook_ecommerce
     database: bigquery-public-data
