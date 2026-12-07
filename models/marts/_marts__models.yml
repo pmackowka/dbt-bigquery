@@ -393,6 +393,10 @@ models:
       # kontrakt
       contract:
         enforced: true
+    # warstwa semantyczna
+    semantic_model:
+      enabled: true
+    agg_time_dimension: order_date
     data_tests:
       # generic z paczki
       - dbt_utils.equal_rowcount:
@@ -408,6 +412,10 @@ models:
       - name: order_id
         data_type: INT64
         description: "Klucz główny zamówienia."
+        # warstwa semantyczna
+        entity:
+          type: primary
+          name: sales_order
         data_tests:
           # generic wbudowany
           - unique:
@@ -420,6 +428,10 @@ models:
       - name: user_id
         data_type: INT64
         description: "Klient, który złożył zamówienie; klucz do dim_customers."
+        # warstwa semantyczna
+        entity:
+          type: foreign
+          name: customer
         data_tests:
           # generic wbudowany
           - not_null
@@ -433,6 +445,10 @@ models:
       - name: order_date
         data_type: DATE
         description: "Dzień zamówienia w Europe/Warsaw; klucz do dim_date."
+        # warstwa semantyczna
+        granularity: day
+        dimension:
+          type: time
         data_tests:
           # generic wbudowany
           - not_null:
@@ -472,6 +488,9 @@ models:
       - name: order_status
         data_type: STRING
         description: "{{ doc('status') }}"
+        # warstwa semantyczna
+        dimension:
+          type: categorical
         data_tests:
           # generic wbudowany
           - accepted_values:
@@ -515,3 +534,44 @@ models:
       - name: total_sold_women
         data_type: NUMERIC(18, 2)
         description: "Sprzedaż produktów z działu Women."
+    # warstwa semantyczna
+    metrics:
+      - name: orders_placed
+        description: "Liczba złożonych zamówień, we wszystkich statusach."
+        type: simple
+        label: Złożone zamówienia
+        agg: count
+        expr: order_id
+      - name: orders_count
+        description: "Liczba zamówień bez anulowanych i zwróconych."
+        type: simple
+        label: Zamówienia
+        agg: count
+        expr: order_id
+        filter: "{{ Dimension('sales_order__order_status') }} NOT IN ('Cancelled', 'Returned')"
+      - name: returned_orders
+        description: "Liczba zamówień zwróconych."
+        type: simple
+        label: Zwrócone zamówienia
+        agg: count
+        expr: order_id
+        filter: "{{ Dimension('sales_order__order_status') }} = 'Returned'"
+      - name: repeat_orders
+        description: "Liczba zamówień powracających klientów (kolejne zamówienie po dniu pierwszego), bez anulowanych i zwróconych."
+        type: simple
+        label: Zamówienia powracających klientów
+        agg: count
+        expr: "IF(days_since_first_order > 0, order_id, NULL)"
+        filter: "{{ Dimension('sales_order__order_status') }} NOT IN ('Cancelled', 'Returned')"
+      - name: return_rate
+        description: "Udział zwróconych zamówień w złożonych."
+        type: ratio
+        label: Odsetek zwrotów
+        numerator: returned_orders
+        denominator: orders_placed
+      - name: average_order_value
+        description: "Średnia wartość zamówienia: przychód z pozycji podzielony przez liczbę zamówień."
+        type: ratio
+        label: Średnia wartość zamówienia
+        numerator: revenue
+        denominator: orders_count
