@@ -13,7 +13,7 @@ FROM {{ ref('stg_ecommerce__orders') }}
 GROUP BY 1
 
 {#
-Przykładowy wynik w BigQuery (zdjęcie z dnia generowania, nie kontrakt): 2 kolumn, trzy pierwsze wiersze wg user_id. Czasy bez Z.
+Przykładowy wynik w BigQuery (zdjęcie z dnia generowania, nie kontrakt): 2 kolumny, trzy pierwsze wiersze wg user_id. Czasy bez Z.
 | kolumna                | typ       | wiersz 1            | wiersz 2            | wiersz 3            |
 |------------------------|-----------|---------------------|---------------------|---------------------|
 | user_id                | INT64     | 1                   | 2                   | 3                   |
