@@ -1,3 +1,4 @@
+{# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt parse #}
 {% docs status %}
 
 Status zamówienia, jedna z wartości:
