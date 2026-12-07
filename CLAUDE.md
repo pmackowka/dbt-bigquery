@@ -9,7 +9,7 @@ Projekt przechodzimy od zera, w kolejności zależności, tak jakby powstawał d
 3. [ ] Silver: staging (jeden model na tabelę źródłową + YAML z testami), potem intermediate.
 4. [ ] Gold: gwiazda Kimballa (`fct_orders`, `fct_order_items`, wspólne wymiary) zamiast `dim_orders`, z kontraktami na modelach gold — README, sekcja „Planowane rozszerzenie: model Kimballa”.
 5. [ ] Seed i snapshot (snapshot w sandboxie tylko pierwszy przebieg).
-6. [ ] Warstwa semantyczna (MetricFlow) w YAML, odpytywana lokalnie przez CLI `mf` (bez płatnego dbt platform) — README, sekcja „Planowane rozszerzenie: Semantic Layer”.
+6. [ ] Warstwa semantyczna (MetricFlow) w YAML, odpytywana lokalnie przez CLI `mf` (bez płatnego dbt platform) — README, sekcja „Planowane rozszerzenie: Semantic Layer”. Wzorzec jak w `api-ingestion-lab` (`_marts__models.yml`: `time_spine` na `dim_date`, `semantic_model` i `metrics` pod modelem, osobno `_marts__saved_queries.yml`); blok semantyczny dodajemy zaraz po YAML każdego modelu gold, nie na końcu.
 7. [ ] GitHub Actions: `ci.yml` (PR) i `pipeline.yml` (main) z Workload Identity Federation.
 8. [ ] Ten sam przebieg w Airflow lokalnie w Dockerze (do nauki).
 9. [ ] Dokumentacja dbt na GitHub Pages: `dbt docs generate --static` → jeden plik `static_index.html` (manifest i katalog w środku), publikowany przez GitHub Actions po zakończeniu całego projektu.
