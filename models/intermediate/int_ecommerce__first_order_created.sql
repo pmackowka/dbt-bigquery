@@ -11,3 +11,11 @@ SELECT
 
 FROM {{ ref('stg_ecommerce__orders') }}
 GROUP BY 1
+
+{#
+Przykładowy wynik w BigQuery (zdjęcie z dnia generowania, nie kontrakt): 2 kolumn, trzy pierwsze wiersze wg user_id. Czasy bez Z.
+| kolumna                | typ       | wiersz 1            | wiersz 2            | wiersz 3            |
+|------------------------|-----------|---------------------|---------------------|---------------------|
+| user_id                | INT64     | 1                   | 2                   | 3                   |
+| first_order_created_at | TIMESTAMP | 2021-02-14 11:58:54 | 2025-10-18 15:28:40 | 2024-10-27 18:08:09 |
+#}

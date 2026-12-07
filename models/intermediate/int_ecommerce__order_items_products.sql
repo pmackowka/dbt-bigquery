@@ -34,3 +34,19 @@ SELECT
 
 FROM {{ ref('stg_ecommerce__order_items') }} AS order_items
 LEFT JOIN products ON order_items.product_id = products.product_id
+
+{#
+Przykładowy wynik w BigQuery (zdjęcie z dnia generowania, nie kontrakt): 10 kolumn, trzy pierwsze wiersze wg order_item_id. Czasy bez Z.
+| kolumna              | typ     | wiersz 1           | wiersz 2           | wiersz 3          |
+|----------------------|---------|--------------------|--------------------|-------------------|
+| order_item_id        | INT64   | 1                  | 2                  | 3                 |
+| order_id             | INT64   | 1                  | 2                  | 3                 |
+| user_id              | INT64   | 1                  | 2                  | 3                 |
+| product_id           | INT64   | 17714              | 945                | 19911             |
+| item_sale_price      | FLOAT64 | 80.26000213623048  | 45.08000183105469  | 264.0             |
+| product_department   | STRING  | Men                | Women              | Men               |
+| product_cost         | FLOAT64 | 47.59418144378782  | 21.097440788415668 | 115.8959998190403 |
+| product_retail_price | FLOAT64 | 80.26000213623048  | 45.08000183105469  | 264.0             |
+| item_profit          | FLOAT64 | 32.665820692442665 | 23.98256104263902  | 148.1040001809597 |
+| item_discount        | FLOAT64 | 0.0                | 0.0                | 0.0               |
+#}
