@@ -159,6 +159,13 @@ models:
           - not_null:
               config:
                 severity: error
+      - name: product_name
+        description: "Nazwa produktu; w źródle brakuje jej dla 2 produktów."
+      - name: category
+        description: "Kategoria produktu (26 wartości, np. Accessories)."
+        data_tests:
+          # generic wbudowany
+          - not_null
       - name: brand
         description: "Marka produktu."
       - name: department

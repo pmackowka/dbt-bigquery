@@ -10,6 +10,8 @@ SELECT
 	id AS product_id,  -- identyfikator produktu (np. 18733)
 
 	-- Atrybuty
+	name AS product_name,  -- nazwa produktu (np. Low Profile Dyed Cotton Twill Cap - Navy W39S55D)
+	category,  -- kategoria produktu (np. Accessories)
 	brand,
 	department,
 
