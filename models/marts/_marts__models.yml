@@ -385,3 +385,133 @@ models:
         label: Marża procentowa
         numerator: gross_profit
         denominator: revenue
+
+  - name: fct_orders
+    description: "Fakt zamówień; jeden wiersz = zamówienie, z czasem (UTC i Europe/Warsaw), sumami po produktach i dniami od pierwszego zamówienia klienta."
+    config:
+      access: public
+      # kontrakt
+      contract:
+        enforced: true
+    data_tests:
+      # generic z paczki
+      - dbt_utils.equal_rowcount:
+          arguments:
+            compare_model: ref('stg_ecommerce__orders')
+      # generic z paczki
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "total_sold_men + total_sold_women = total_sale_price"
+          config:
+            severity: error
+    columns:
+      - name: order_id
+        data_type: INT64
+        description: "Klucz główny zamówienia."
+        data_tests:
+          # generic wbudowany
+          - unique:
+              config:
+                severity: error
+          # generic wbudowany
+          - not_null:
+              config:
+                severity: error
+      - name: user_id
+        data_type: INT64
+        description: "Klient, który złożył zamówienie; klucz do dim_customers."
+        data_tests:
+          # generic wbudowany
+          - not_null
+          # generic wbudowany
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: user_id
+              config:
+                severity: error
+      - name: order_date
+        data_type: DATE
+        description: "Dzień zamówienia w Europe/Warsaw; klucz do dim_date."
+        data_tests:
+          # generic wbudowany
+          - not_null:
+              config:
+                severity: error
+          # generic wbudowany
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+              config:
+                severity: error
+      - name: order_created_at
+        data_type: TIMESTAMP
+        description: "Moment złożenia zamówienia (UTC)."
+      - name: order_created_at_local
+        data_type: DATETIME
+        description: "Moment złożenia zamówienia w Europe/Warsaw."
+      - name: order_shipped_at
+        data_type: TIMESTAMP
+        description: "Moment wysyłki (UTC); NULL, dopóki nie wysłano."
+      - name: order_shipped_at_local
+        data_type: DATETIME
+        description: "Moment wysyłki w Europe/Warsaw; NULL, dopóki nie wysłano."
+      - name: order_delivered_at
+        data_type: TIMESTAMP
+        description: "Moment doręczenia (UTC); NULL, dopóki nie doręczono."
+      - name: order_delivered_at_local
+        data_type: DATETIME
+        description: "Moment doręczenia w Europe/Warsaw; NULL, dopóki nie doręczono."
+      - name: order_returned_at
+        data_type: TIMESTAMP
+        description: "Moment zwrotu (UTC); tylko dla status = 'Returned'."
+      - name: order_returned_at_local
+        data_type: DATETIME
+        description: "Moment zwrotu w Europe/Warsaw; tylko dla status = 'Returned'."
+      - name: order_status
+        data_type: STRING
+        description: "{{ doc('status') }}"
+        data_tests:
+          # generic wbudowany
+          - accepted_values:
+              name: unexpected_order_status
+              arguments:
+                values: ['Processing', 'Cancelled', 'Shipped', 'Complete', 'Returned']
+      - name: num_items_ordered
+        data_type: INT64
+        description: "Liczba pozycji w zamówieniu, deklarowana przez źródło."
+        data_tests:
+          # generic z paczki
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 1"
+      - name: days_since_first_order
+        data_type: INT64
+        description: "Dni kalendarzowe (Europe/Warsaw) od pierwszego zamówienia klienta; 0 = pierwsze zamówienie."
+        data_tests:
+          # generic z paczki
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: total_sale_price
+        data_type: NUMERIC(18, 2)
+        description: "Suma cen sprzedaży wszystkich produktów w zamówieniu."
+        data_tests:
+          # generic wbudowany
+          - not_null
+      - name: total_product_cost
+        data_type: NUMERIC(18, 2)
+        description: "Suma bieżących kosztów produktów w zamówieniu."
+      - name: total_profit
+        data_type: NUMERIC(18, 2)
+        description: "Marża zamówienia: sprzedaż minus bieżący koszt."
+      - name: total_discount
+        data_type: NUMERIC(18, 2)
+        description: "Rabat zamówienia: cena katalogowa minus sprzedaż."
+      - name: total_sold_men
+        data_type: NUMERIC(18, 2)
+        description: "Sprzedaż produktów z działu Men."
+      - name: total_sold_women
+        data_type: NUMERIC(18, 2)
+        description: "Sprzedaż produktów z działu Women."
