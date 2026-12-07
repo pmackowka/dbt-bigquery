@@ -115,3 +115,78 @@ models:
           - dbt_utils.expression_is_true:
               arguments:
                 expression: ">= cost"
+
+  - name: dim_customers
+    description: "Wymiar klienta bez danych osobowych; jeden wiersz = klient, z datą pierwszego zamówienia."
+    config:
+      access: public
+      # kontrakt
+      contract:
+        enforced: true
+    columns:
+      - name: user_id
+        data_type: INT64
+        description: "Klucz główny klienta."
+        data_tests:
+          # generic wbudowany
+          - unique:
+              config:
+                severity: error
+          # generic wbudowany
+          - not_null:
+              config:
+                severity: error
+      - name: created_at
+        data_type: TIMESTAMP
+        description: "Moment założenia konta (UTC)."
+        data_tests:
+          # generic wbudowany
+          - not_null
+      - name: created_at_local
+        data_type: DATETIME
+        description: "Moment założenia konta w Europe/Warsaw."
+      - name: first_order_created_at
+        data_type: TIMESTAMP
+        description: "Moment pierwszego zamówienia (UTC); NULL, gdy klient nic nie kupił."
+        data_tests:
+          # generic z paczki
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= created_at"
+              config:
+                where: "first_order_created_at IS NOT NULL"
+      - name: first_order_created_at_local
+        data_type: DATETIME
+        description: "Moment pierwszego zamówienia w Europe/Warsaw; NULL, gdy klient nic nie kupił."
+      - name: age
+        data_type: INT64
+        description: "Wiek klienta w latach."
+      - name: gender
+        data_type: STRING
+        description: "Płeć klienta: F albo M."
+        data_tests:
+          # generic wbudowany
+          - accepted_values:
+              arguments:
+                values: ['F', 'M']
+              config:
+                severity: error
+      - name: country
+        data_type: STRING
+        description: "Kraj klienta."
+      - name: state
+        data_type: STRING
+        description: "Stan lub region klienta."
+      - name: city
+        data_type: STRING
+        description: "Miasto klienta; NULL, gdy źródło podało tekst 'null'."
+        data_tests:
+          # generic z paczki
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "!= 'null'"
+              config:
+                where: "city IS NOT NULL"
+      - name: traffic_source
+        data_type: STRING
+        description: "Kanał, z którego klient przyszedł."
