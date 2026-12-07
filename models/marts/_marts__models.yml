@@ -198,10 +198,18 @@ models:
       # kontrakt
       contract:
         enforced: true
+    # warstwa semantyczna
+    semantic_model:
+      enabled: true
+    agg_time_dimension: order_date
     columns:
       - name: order_item_id
         data_type: INT64
         description: "Klucz główny pozycji zamówienia."
+        # warstwa semantyczna
+        entity:
+          type: primary
+          name: order_item
         data_tests:
           # generic wbudowany
           - unique:
@@ -222,6 +230,10 @@ models:
       - name: user_id
         data_type: INT64
         description: "Klient, który kupił pozycję; klucz do dim_customers."
+        # warstwa semantyczna
+        entity:
+          type: foreign
+          name: customer
         data_tests:
           # generic wbudowany
           - not_null
@@ -235,6 +247,10 @@ models:
       - name: product_id
         data_type: INT64
         description: "Kupiony produkt; klucz do dim_products."
+        # warstwa semantyczna
+        entity:
+          type: foreign
+          name: product
         data_tests:
           # generic wbudowany
           - not_null
@@ -248,6 +264,10 @@ models:
       - name: order_date
         data_type: DATE
         description: "Dzień zamówienia w Europe/Warsaw; klucz do dim_date."
+        # warstwa semantyczna
+        granularity: day
+        dimension:
+          type: time
         data_tests:
           # generic wbudowany
           - not_null:
@@ -269,6 +289,9 @@ models:
       - name: order_status
         data_type: STRING
         description: "{{ doc('status') }}"
+        # warstwa semantyczna
+        dimension:
+          type: categorical
         data_tests:
           # generic wbudowany
           - accepted_values:
@@ -292,3 +315,32 @@ models:
       - name: item_discount
         data_type: NUMERIC(18, 2)
         description: "Rabat pozycji: cena katalogowa minus cena sprzedaży."
+    # warstwa semantyczna
+    metrics:
+      - name: items_sold
+        description: "Liczba sprzedanych pozycji bez zamówień anulowanych i zwróconych."
+        type: simple
+        label: Sprzedane pozycje
+        agg: count
+        expr: order_item_id
+        filter: "{{ Dimension('order_item__order_status') }} NOT IN ('Cancelled', 'Returned')"
+      - name: revenue
+        description: "Przychód ze sprzedaży bez zamówień anulowanych i zwróconych."
+        type: simple
+        label: Przychód
+        agg: sum
+        expr: item_sale_price
+        filter: "{{ Dimension('order_item__order_status') }} NOT IN ('Cancelled', 'Returned')"
+      - name: gross_profit
+        description: "Marża (sprzedaż minus bieżący koszt) bez zamówień anulowanych i zwróconych."
+        type: simple
+        label: Marża
+        agg: sum
+        expr: item_profit
+        filter: "{{ Dimension('order_item__order_status') }} NOT IN ('Cancelled', 'Returned')"
+      - name: margin_rate
+        description: "Udział marży w przychodzie."
+        type: ratio
+        label: Marża procentowa
+        numerator: gross_profit
+        denominator: revenue
