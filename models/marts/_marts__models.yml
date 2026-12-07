@@ -1,4 +1,4 @@
-# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt build -s path:models/marts --indirect-selection cautious
+# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt build -s path:models/marts
 models:
   - name: dim_date
     description: "Wymiar daty; jeden wiersz = dzień kalendarzowy w Europe/Warsaw, od 2019-01-01 do dziś + 7 dni."
@@ -190,3 +190,105 @@ models:
       - name: traffic_source
         data_type: STRING
         description: "Kanał, z którego klient przyszedł."
+
+  - name: fct_order_items
+    description: "Fakt pozycji zamówień; jeden wiersz = jeden produkt w zamówieniu, z czasem zamówienia (UTC i Europe/Warsaw) i kwotami."
+    config:
+      access: public
+      # kontrakt
+      contract:
+        enforced: true
+    columns:
+      - name: order_item_id
+        data_type: INT64
+        description: "Klucz główny pozycji zamówienia."
+        data_tests:
+          # generic wbudowany
+          - unique:
+              config:
+                severity: error
+          # generic wbudowany
+          - not_null:
+              config:
+                severity: error
+      - name: order_id
+        data_type: INT64
+        description: "Zamówienie, do którego należy pozycja."
+        data_tests:
+          # generic wbudowany
+          - not_null:
+              config:
+                severity: error
+      - name: user_id
+        data_type: INT64
+        description: "Klient, który kupił pozycję; klucz do dim_customers."
+        data_tests:
+          # generic wbudowany
+          - not_null
+          # generic wbudowany
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: user_id
+              config:
+                severity: error
+      - name: product_id
+        data_type: INT64
+        description: "Kupiony produkt; klucz do dim_products."
+        data_tests:
+          # generic wbudowany
+          - not_null
+          # generic wbudowany
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_id
+              config:
+                severity: error
+      - name: order_date
+        data_type: DATE
+        description: "Dzień zamówienia w Europe/Warsaw; klucz do dim_date."
+        data_tests:
+          # generic wbudowany
+          - not_null:
+              config:
+                severity: error
+          # generic wbudowany
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+              config:
+                severity: error
+      - name: order_created_at
+        data_type: TIMESTAMP
+        description: "Moment złożenia zamówienia (UTC)."
+      - name: order_created_at_local
+        data_type: DATETIME
+        description: "Moment złożenia zamówienia w Europe/Warsaw."
+      - name: order_status
+        data_type: STRING
+        description: "{{ doc('status') }}"
+        data_tests:
+          # generic wbudowany
+          - accepted_values:
+              name: unexpected_order_status
+              arguments:
+                values: ['Processing', 'Cancelled', 'Shipped', 'Complete', 'Returned']
+      - name: item_sale_price
+        data_type: NUMERIC(18, 2)
+        description: "Cena, za jaką sprzedano pozycję."
+        data_tests:
+          # generic z paczki
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: product_cost
+        data_type: NUMERIC(18, 2)
+        description: "Bieżący koszt zakupu produktu (z katalogu, nie z dnia sprzedaży)."
+      - name: item_profit
+        data_type: NUMERIC(18, 2)
+        description: "Marża pozycji: cena sprzedaży minus bieżący koszt."
+      - name: item_discount
+        data_type: NUMERIC(18, 2)
+        description: "Rabat pozycji: cena katalogowa minus cena sprzedaży."
