@@ -64,10 +64,17 @@ models:
       # kontrakt
       contract:
         enforced: true
+    # warstwa semantyczna
+    semantic_model:
+      enabled: true
     columns:
       - name: product_id
         data_type: INT64
         description: "Klucz główny produktu."
+        # warstwa semantyczna
+        entity:
+          type: primary
+          name: product
         data_tests:
           # generic wbudowany
           - unique:
@@ -80,18 +87,30 @@ models:
       - name: product_name
         data_type: STRING
         description: "Nazwa produktu; w źródle brakuje jej dla 2 produktów."
+        # warstwa semantyczna
+        dimension:
+          type: categorical
       - name: category
         data_type: STRING
         description: "Kategoria produktu (26 wartości, np. Accessories)."
+        # warstwa semantyczna
+        dimension:
+          type: categorical
         data_tests:
           # generic wbudowany
           - not_null
       - name: brand
         data_type: STRING
         description: "Marka produktu."
+        # warstwa semantyczna
+        dimension:
+          type: categorical
       - name: department
         data_type: STRING
         description: "Dział: Men albo Women."
+        # warstwa semantyczna
+        dimension:
+          type: categorical
         data_tests:
           # generic wbudowany
           - accepted_values:
