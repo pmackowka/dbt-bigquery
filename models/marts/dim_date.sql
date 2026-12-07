@@ -17,3 +17,15 @@ SELECT
 	{{ is_weekend('date_day') }} AS is_weekend  -- sobota lub niedziela (np. FALSE)
 
 FROM days
+
+{#
+Przykładowy wynik w BigQuery (zdjęcie z dnia generowania, nie kontrakt): 6 kolumn, trzy pierwsze wiersze wg date_day. Czasy bez Z.
+| kolumna         | typ   | wiersz 1   | wiersz 2   | wiersz 3   |
+|-----------------|-------|------------|------------|------------|
+| date_day        | DATE  | 2019-01-01 | 2019-01-02 | 2019-01-03 |
+| year            | INT64 | 2019       | 2019       | 2019       |
+| month           | INT64 | 1          | 1          | 1          |
+| iso_week        | INT64 | 1          | 1          | 1          |
+| iso_day_of_week | INT64 | 2          | 3          | 4          |
+| is_weekend      | BOOL  | FALSE      | FALSE      | FALSE      |
+#}
