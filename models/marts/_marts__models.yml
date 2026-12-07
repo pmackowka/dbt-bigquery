@@ -56,3 +56,62 @@ models:
         data_tests:
           # generic wbudowany
           - not_null
+
+  - name: dim_products
+    description: "Wymiar produktu; jeden wiersz = produkt z katalogu, z bieżącym kosztem i ceną."
+    config:
+      access: public
+      # kontrakt
+      contract:
+        enforced: true
+    columns:
+      - name: product_id
+        data_type: INT64
+        description: "Klucz główny produktu."
+        data_tests:
+          # generic wbudowany
+          - unique:
+              config:
+                severity: error
+          # generic wbudowany
+          - not_null:
+              config:
+                severity: error
+      - name: product_name
+        data_type: STRING
+        description: "Nazwa produktu; w źródle brakuje jej dla 2 produktów."
+      - name: category
+        data_type: STRING
+        description: "Kategoria produktu (26 wartości, np. Accessories)."
+        data_tests:
+          # generic wbudowany
+          - not_null
+      - name: brand
+        data_type: STRING
+        description: "Marka produktu."
+      - name: department
+        data_type: STRING
+        description: "Dział: Men albo Women."
+        data_tests:
+          # generic wbudowany
+          - accepted_values:
+              arguments:
+                values: ['Men', 'Women']
+              config:
+                severity: error
+      - name: cost
+        data_type: NUMERIC(18, 2)
+        description: "Bieżący koszt zakupu produktu, zaokrąglony do groszy."
+        data_tests:
+          # generic z paczki
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: retail_price
+        data_type: NUMERIC(18, 2)
+        description: "Bieżąca cena katalogowa, zaokrąglona do groszy."
+        data_tests:
+          # generic z paczki
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= cost"
