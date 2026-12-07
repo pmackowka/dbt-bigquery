@@ -191,6 +191,54 @@ models:
               arguments:
                 expression: ">= cost"
 
+  - name: stg_ecommerce__users
+    description: "Klienci sklepu bez danych osobowych; jeden wiersz = klient."
+    columns:
+      - name: user_id
+        description: "Klucz główny klienta."
+        data_tests:
+          # generic wbudowany
+          - unique:
+              config:
+                severity: error
+          # generic wbudowany
+          - not_null:
+              config:
+                severity: error
+      - name: created_at
+        description: "Moment założenia konta (UTC)."
+        data_tests:
+          # generic wbudowany
+          - not_null
+      - name: age
+        description: "Wiek klienta w latach."
+        data_tests:
+          # generic z paczki
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "BETWEEN 0 AND 120"
+      - name: gender
+        description: "Płeć klienta: F albo M."
+        data_tests:
+          # generic wbudowany
+          - not_null
+          # generic wbudowany
+          - accepted_values:
+              arguments:
+                values: ['F', 'M']
+      - name: country
+        description: "Kraj klienta."
+        data_tests:
+          # generic wbudowany
+          - not_null
+      - name: city
+        description: "Miasto klienta; bywa tekstem 'null', gold zamienia to na NULL."
+      - name: traffic_source
+        description: "Kanał, z którego klient przyszedł."
+        data_tests:
+          # generic wbudowany
+          - not_null
+
   - name: stg_ecommerce__events
     description: "Zdarzenia w serwisie (odsłony, koszyk, zakup); jeden wiersz = zdarzenie."
     columns:
