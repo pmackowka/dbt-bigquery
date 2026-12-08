@@ -42,18 +42,17 @@ uv run --env-file .env dbt build         # seed + snapshot + run + test, wymaga 
 
 Python przez uv: zależności bezpośrednie w `pyproject.toml`, pełny lock z hashami w `uv.lock`, interpreter w `.python-version`. Nowy pakiet → `uv add <pakiet>` (nie `pip install` — `uv sync` usuwa wszystko spoza locka). `uv.lock` nie edytować ręcznie.
 
-`dbt compile`/`dbt build` wymagają żywej bazy — `dim_orders.sql` używa `dbt_utils.get_column_values()`, które odpytuje BigQuery o listę działów w czasie kompilacji. `dbt parse` tego nie złapie.
-
 ## Struktura
 
 ```
 models/staging/       stg_ecommerce__*     — jeden model na tabelę źródłową
 models/intermediate/  int_ecommerce__*     — joiny i agregacje pośrednie
-models/marts/         dim_orders           — finalna tabela biznesowa
+models/marts/         dim_*, fct_*         — gwiazda Kimballa
 seeds/                                     — dane z CSV
 snapshots/             scd2                — SCD2 dla distribution_centers
 tests/                                     — testy singular
-macros/                                    — Jinja, w tym UDF-y z hooka on-run-start
+functions/                                 — UDF-y BigQuery budowane przez dbt
+macros/                                    — makra Jinja
 analyses/                                  — SQL eksploracyjny, tylko dbt compile
 ```
 
@@ -79,12 +78,14 @@ Notatki merytoryczne z pracy nad projektem (setup, warstwy modeli, governance, J
 
 ## Konwencje
 
+- **Nic z pamięci:** zdanie o działaniu dbt, BigQuery, MetricFlow, GitHuba czy Airflow (w czacie, komentarzu SQL, YAML, README) najpierw potwierdź przez Context7 (`resolve-library-id` → `query-docs`) albo uruchomieniem, potem napisz je z linkiem albo wynikiem. Powód: fałszywy komentarz „widok liczy się raz” trafił do commita (2026-12-08).
 - Kod i nazwy po angielsku, komentarze po polsku. Komentarz zostaje tylko wtedy, gdy tłumaczy nieoczywistą decyzję (dlaczego tak, a nie inaczej); opis tego, co robi funkcja dbt albo BigQuery, wycinać — to jest w dokumentacji.
 - YAML (`sources`, modele, seedy) jak w `api-ingestion-lab`: bez nagłówków i komentarzy opisowych; jedyne komentarze to pierwsza linia z komendą uruchomieniową (`# Uruchomienie: …`, w `.md` jako `{# … #}`), krótka notatka po prawej stronie trudnych parametrów (`access`, `contract`, `time_spine`) oraz linia nad każdym testem z jego typem (`# generic wbudowany`, `# generic z paczki`, `# generic własny`, później `# warstwa semantyczna`), bez powodu po dwukropku; nad blokiem kontraktu `# kontrakt`. Wiedza z dłuższych komentarzy idzie do README.
 - `profiles.yml` jest w repo, bo nie ma sekretów (ADC). `.env` i `.user.yml` nigdy nie trafiają do repo.
 - Repo jest (lub docelowo będzie) publiczne jako portfolio reskillingu — przy każdej zmianie sprawdzać, czy nie wchodzą dane wrażliwe (klucze, nazwy klientów, ID projektów GCP).
 - Nazwa kursu i platformy szkoleniowej tylko w sekcji README „Pochodzenie projektu i licencja” (atrybucja). W kodzie i pozostałej dokumentacji neutralnie: „projekt szkoleniowy”, „materiał źródłowy”, „projekt referencyjny”. Bez udawania wdrożenia produkcyjnego czy pracy dla klienta.
 - Commity: prefiks Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `ci:`, `build:`, `chore:`, `perf:`, `revert:`) + opis po polsku w trybie rozkazującym, ≤ 72 znaki, bezpośrednio na `main`, bez stopek Claude'a.
+- `main` chroni ruleset `.github/ruleset-main.json` (PR + zatwierdzenie); właściciel ma bypass, więc „Bypassed rule violations” przy `git push` jest oczekiwane. Po zmianie pliku trzeba go wysłać do GitHuba (`gh api … rulesets/<id> --method PUT --input`).
 
 ## Tryb pracy krok po kroku
 
