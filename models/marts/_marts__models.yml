@@ -268,6 +268,10 @@ models:
       - name: order_id
         data_type: INT64
         description: "Zamówienie, do którego należy pozycja."
+        # warstwa semantyczna
+        entity:
+          type: foreign
+          name: sales_order
         data_tests:
           # generic wbudowany
           - not_null:
