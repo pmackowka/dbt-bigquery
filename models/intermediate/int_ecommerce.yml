@@ -34,7 +34,9 @@ models:
         description: "Cena sprzedaży pozycji"
         data_tests:
           # generic wbudowany
-          - not_null
+          - not_null:
+              config:
+                severity: error
 
       - name: product_department
         description: "Dział produktu: Men albo Women"
@@ -58,7 +60,9 @@ models:
         description: "Marża: item_sale_price minus product_cost"
         data_tests:
           # generic wbudowany
-          - not_null
+          - not_null:
+              config:
+                severity: error
 
       - name: item_discount
         description: "Rabat: product_retail_price minus item_sale_price"

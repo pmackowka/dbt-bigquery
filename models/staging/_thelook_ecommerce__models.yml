@@ -77,6 +77,8 @@ models:
               name: unexpected_order_status
               arguments:
                 values: ['Processing', 'Cancelled', 'Shipped', 'Complete', 'Returned']
+              config:
+                severity: error
       - name: num_items_ordered
         description: "Liczba pozycji w zamówieniu, deklarowana przez źródło."
         data_tests:
