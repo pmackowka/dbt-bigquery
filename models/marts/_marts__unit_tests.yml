@@ -1,0 +1,22 @@
+# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt test -s path:models/marts/_marts__unit_tests.yml
+unit_tests:
+  - name: test_fct_orders_sums_by_department_and_warsaw_days
+    model: fct_orders
+    given:
+      - input: ref('stg_ecommerce__orders')
+        rows:
+          - {order_id: 1, user_id: 7, created_at: "2026-01-01 12:00:00", status: Complete, num_items_ordered: 2}
+          - {order_id: 2, user_id: 7, created_at: "2026-01-02 23:30:00", status: Complete, num_items_ordered: 1}
+      - input: ref('int_ecommerce__order_items_products')
+        rows:
+          - {order_id: 1, product_department: Men, item_sale_price: 80, product_cost: 30, item_profit: 50, item_discount: 20}
+          - {order_id: 1, product_department: Women, item_sale_price: 40, product_cost: 10, item_profit: 30, item_discount: 0}
+          - {order_id: 2, product_department: Men, item_sale_price: 100, product_cost: 60, item_profit: 40, item_discount: 0}
+      - input: ref('int_ecommerce__first_order_created')
+        format: sql
+        rows: |
+          SELECT 7 AS user_id, TIMESTAMP '2026-01-01 12:00:00' AS first_order_created_at
+    expect:
+      rows:
+        - {order_id: 1, order_date: "2026-01-01", days_since_first_order: 0, total_sale_price: 120, total_product_cost: 40, total_profit: 80, total_discount: 20, total_sold_men: 80, total_sold_women: 40}
+        - {order_id: 2, order_date: "2026-01-03", days_since_first_order: 2, total_sale_price: 100, total_product_cost: 60, total_profit: 40, total_discount: 0, total_sold_men: 100, total_sold_women: 0}
