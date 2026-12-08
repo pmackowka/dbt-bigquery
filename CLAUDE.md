@@ -7,9 +7,9 @@ Projekt przechodzimy od zera, w kolejności zależności, tak jakby powstawał d
 1. [ ] Środowisko: projekt sandbox, ADC z podszywaniem się pod konto usługi, `profiles.yml`, `dbt_project.yml`.
 2. [ ] Bronze: `sources` dla `thelook_ecommerce`.
 3. [ ] Silver: staging (jeden model na tabelę źródłową + YAML z testami), potem intermediate.
-4. [ ] Gold: gwiazda Kimballa (`fct_orders`, `fct_order_items`, wspólne wymiary) zamiast `dim_orders`, z kontraktami na modelach gold — README, sekcja „Planowane rozszerzenie: model Kimballa”.
+4. [ ] Gold: gwiazda Kimballa (`fct_orders`, `fct_order_items`, wspólne wymiary) zamiast `dim_orders`, z kontraktami na modelach gold — README, sekcja „Warstwa gold”.
 5. [ ] Seed i snapshot (snapshot w sandboxie tylko pierwszy przebieg).
-6. [ ] Warstwa semantyczna (MetricFlow) w YAML, odpytywana lokalnie przez CLI `mf` (bez płatnego dbt platform) — README, sekcja „Planowane rozszerzenie: Semantic Layer”. Wzorzec jak w `api-ingestion-lab` (`_marts__models.yml`: `time_spine` na `dim_date`, `semantic_model` i `metrics` pod modelem, osobno `_marts__saved_queries.yml`); blok semantyczny dodajemy zaraz po YAML każdego modelu gold, nie na końcu.
+6. [ ] Warstwa semantyczna (MetricFlow) w YAML, odpytywana lokalnie przez CLI `mf` (bez płatnego dbt platform) — README, sekcja „Warstwa semantyczna”. Wzorzec jak w `api-ingestion-lab` (`_marts__models.yml`: `time_spine` na `dim_date`, `semantic_model` i `metrics` pod modelem, osobno `_marts__saved_queries.yml`); blok semantyczny dodajemy zaraz po YAML każdego modelu gold, nie na końcu.
 7. [ ] GitHub Actions: `ci.yml` (PR) i `pipeline.yml` (main) z Workload Identity Federation.
 8. [ ] Ten sam przebieg w Airflow lokalnie w Dockerze (do nauki).
    - Przy punktach 7–8, razem z Piotrem: wzorce z materiału referencyjnego z poprzedniego projektu (poza repo) napisać od zera na publicznych danych — sensory gotowości danych z retry, TaskGroupy i zależności jako graf, anonimizacja jako zadanie w grafie, ponawialne przeliczenie jednego dnia (idempotencja), analiza przeżycia kohort z cenzurowaniem. Wymagania: sensor zamiast czekania na sztywno, wspólny kod DAG-ów, środowisko i daty z konfiguracji, testy danych i CI. Sandbox nie obsługuje DML, więc idempotencja nie może opierać się na DELETE.
