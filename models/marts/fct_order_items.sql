@@ -14,10 +14,10 @@ SELECT
 	orders.status AS order_status,  -- status zamówienia (np. Returned)
 
 	-- Kwoty
-	ROUND(CAST(items.item_sale_price AS NUMERIC), 2) AS item_sale_price,  -- cena sprzedaży (np. 39.95)
-	ROUND(CAST(items.product_cost AS NUMERIC), 2) AS product_cost,  -- bieżący koszt produktu (np. 17.26)
-	ROUND(CAST(items.item_profit AS NUMERIC), 2) AS item_profit,  -- sprzedaż minus koszt (np. 22.69)
-	ROUND(CAST(items.item_discount AS NUMERIC), 2) AS item_discount  -- cena katalogowa minus sprzedaż (np. 0.00)
+	items.item_sale_price,  -- cena sprzedaży (np. 39.95)
+	items.product_cost,  -- bieżący koszt produktu (np. 17.26)
+	items.item_profit,  -- sprzedaż minus koszt (np. 22.69)
+	items.item_discount  -- cena katalogowa minus sprzedaż (np. 0.00)
 
 FROM {{ ref('int_ecommerce__order_items_products') }} AS items
 LEFT JOIN {{ ref('stg_ecommerce__orders') }} AS orders

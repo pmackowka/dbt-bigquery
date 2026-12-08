@@ -36,12 +36,12 @@ SELECT
 	DATE_DIFF(DATE(orders.created_at, 'Europe/Warsaw'), DATE(first_order.first_order_created_at, 'Europe/Warsaw'), DAY) AS days_since_first_order,  -- dni od pierwszego zamówienia klienta (0 = pierwsze)
 
 	-- Kwoty (suma po produktach zamówienia)
-	ROUND(CAST(measures.total_sale_price AS NUMERIC), 2) AS total_sale_price,  -- sprzedaż
-	ROUND(CAST(measures.total_product_cost AS NUMERIC), 2) AS total_product_cost,  -- bieżący koszt produktów
-	ROUND(CAST(measures.total_profit AS NUMERIC), 2) AS total_profit,  -- sprzedaż minus koszt
-	ROUND(CAST(measures.total_discount AS NUMERIC), 2) AS total_discount,  -- cena katalogowa minus sprzedaż
-	ROUND(CAST(measures.total_sold_men AS NUMERIC), 2) AS total_sold_men,  -- sprzedaż produktów z działu Men
-	ROUND(CAST(measures.total_sold_women AS NUMERIC), 2) AS total_sold_women  -- sprzedaż produktów z działu Women
+	measures.total_sale_price,  -- sprzedaż
+	measures.total_product_cost,  -- bieżący koszt produktów
+	measures.total_profit,  -- sprzedaż minus koszt
+	measures.total_discount,  -- cena katalogowa minus sprzedaż
+	measures.total_sold_men,  -- sprzedaż produktów z działu Men
+	measures.total_sold_women  -- sprzedaż produktów z działu Women
 
 FROM {{ ref('stg_ecommerce__orders') }} AS orders
 LEFT JOIN order_item_measures AS measures
