@@ -1,11 +1,39 @@
-# Kto zatwierdza zmiany w kodzie - warstwa, której dbt NIE daje (group/access pilnują tylko ref(),
-# owner to tekst w docs). Sam CODEOWNERS też tylko prosi o review w PR; wymusza je dopiero branch
-# protection z "Require review from Code Owners". Nie dotyczy lokalnej edycji ani pushy bez PR.
+# CODEOWNERS mówi, CZYJE zatwierdzenie jest potrzebne; blokuje dopiero ruleset z
+# .github/ruleset-main.json (działa po wysłaniu go do GitHuba, sam plik nic nie robi).
+# W dbt tej warstwy brak: group/access pilnują tylko ref(), owner to tekst w docs.
+#
+# Zasady:
+# - Jeden collaborator: każdą zmianę, w dowolnym pliku, robi na własnej gałęzi, a zatwierdza właściciel.
+# - Dwóch i więcej: zatwierdzają sobie nawzajem (nigdy własny PR), ale PR dotykający ścieżki z listy
+#   niżej czeka na właściciela - także gdy to jedna linia obok innych plików.
+# - Właściciel pushuje prosto na main, bo jest na liście bypass.
+#
+# Właściciel (także lokalny Claude Code, bo pushuje jego poświadczeniami):
+#
+#    commit ──► git push origin main ──► bypass ──► main
+#
+# Collaborator:
+#
+#    git push origin main ──► ✖ odrzucony
+#
+#    git switch -c feat/nazwa      (tworzy gałąź; sam PR jej nie tworzy)
+#      └──► commit ──► git push -u origin feat/nazwa
+#             └──► Pull Request feat/nazwa → main       (bez zatwierdzenia: ✖ merge zablokowany)
+#                    └──► PR dotyka ścieżki z listy niżej?
+#                           ├── tak ──► zatwierdza właściciel ──────────────────────┐
+#                           └── nie ──► zatwierdza właściciel lub inny collaborator ┴──► merge ──► main
+#
+#    Nowy commit w PR kasuje wcześniejsze zatwierdzenie.
 
-# Marty to publiczny kontrakt (dim_orders ma access: public) - każda zmiana kolumn dotyka konsumentów.
-/models/marts/  @pmackowka
+# Modele i makra: marty to publiczny kontrakt (access: public), a staging, intermediate i makra
+# zasilają je danymi - zmiana logiki wyżej zmienia liczby w gold, czego kontrakt nie wyłapie.
+/models/        @pmackowka
+/macros/        @pmackowka
 
-# Konfiguracja, która zmienia zachowanie całego projektu (defaulty, hooki, pakiety, profil).
+# Konfiguracja, która zmienia zachowanie całego projektu (defaulty, pakiety, profil).
 /dbt_project.yml       @pmackowka
 /packages.yml          @pmackowka
-/profiles.yml.example  @pmackowka
+/profiles.yml          @pmackowka
+
+# Bez tej reguły dałoby się zmienić listę właścicieli bez ich zgody.
+/.github/              @pmackowka
