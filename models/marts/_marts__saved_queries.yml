@@ -1,0 +1,27 @@
+# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt parse && uvx --env-file .env --from "dbt-metricflow[dbt-bigquery]" mf query --saved-query monthly_performance
+# warstwa semantyczna
+saved_queries:
+  - name: monthly_performance
+    description: "Przychód, marża, liczba zamówień i średnia wartość zamówienia według miesiąca zamówienia (Europe/Warsaw), bez anulowanych i zwróconych."
+    label: Wyniki miesięczne
+    query_params:
+      metrics:
+        - revenue
+        - gross_profit
+        - margin_rate
+        - orders_count
+        - average_order_value
+      group_by:
+        - "TimeDimension('metric_time', 'month')"
+
+  - name: category_performance
+    description: "Sprzedane pozycje, przychód i marża według kategorii produktu, bez anulowanych i zwróconych."
+    label: Wyniki kategorii
+    query_params:
+      metrics:
+        - items_sold
+        - revenue
+        - gross_profit
+        - margin_rate
+      group_by:
+        - "Dimension('product__category')"
