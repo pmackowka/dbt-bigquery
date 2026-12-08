@@ -1,3 +1,4 @@
+# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt build -s seed_distribution_centers_new
 seeds:
   - name: seed_distribution_centers_new
     description: >
@@ -6,19 +7,22 @@ seeds:
       CSV, dopóki nie zaczną płynąć z systemu źródłowego - nie kopia ani nadpisanie źródła.
     columns:
       - name: id
+        description: "Identyfikator centrum; od 11, bo źródło zajmuje 1-10."
         data_tests:
           # generic wbudowany
           - not_null
           # generic wbudowany
           - unique
       - name: name
-        description: "Distribution center name"
+        description: "Nazwa centrum: miasto i stan."
       - name: latitude
+        description: "Szerokość geograficzna w stopniach."
       - name: longitude
+        description: "Długość geograficzna w stopniach."
 
     config:
       column_types:
-        id: INTEGER
+        id: INT64
         name: STRING
-        latitude: FLOAT
-        longitude: FLOAT
+        latitude: FLOAT64
+        longitude: FLOAT64
