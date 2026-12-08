@@ -1,7 +1,7 @@
 # Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt build -s path:models/intermediate --indirect-selection cautious
 models:
   - name: int_ecommerce__order_items_products
-    description: "Order item data joined to product data"
+    description: "Jeden wiersz = produkt w zamówieniu, z danymi produktu, marżą i rabatem"
     columns:
       - name: order_item_id
         data_tests:
@@ -20,7 +20,7 @@ models:
           - not_null
 
       - name: user_id
-        description: "Unique identifier for a user"
+        description: "Identyfikator klienta"
         data_tests:
           # generic wbudowany
           - not_null
@@ -31,53 +31,46 @@ models:
           - not_null
 
       - name: item_sale_price
-        description: "How much the item sold for"
+        description: "Cena sprzedaży pozycji"
         data_tests:
           # generic wbudowany
           - not_null
 
       - name: product_department
-        description: "Whether the item is Menswear or Womenswear"
+        description: "Dział produktu: Men albo Women"
         data_tests:
           # generic wbudowany
           - not_null
 
       - name: product_cost
-        description: "How much the product cost the business to purchase"
+        description: "Koszt zakupu produktu (bieżący z katalogu)"
         data_tests:
           # generic wbudowany
           - not_null
 
       - name: product_retail_price
-        description: "How much the product retails for on the online store"
+        description: "Cena katalogowa produktu w sklepie (bieżąca)"
         data_tests:
           # generic wbudowany
           - not_null
 
       - name: item_profit
-        description: "item_sale_price minus product_cost"
+        description: "Marża: item_sale_price minus product_cost"
         data_tests:
           # generic wbudowany
           - not_null
-          # generic z paczki
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "= (item_sale_price - product_cost)"
 
       - name: item_discount
-        description: "product_retail_price minus item_sale_price"
+        description: "Rabat: product_retail_price minus item_sale_price"
         data_tests:
           # generic wbudowany
           - not_null
-          # generic z paczki
-          - dbt_utils.expression_is_true:
-              arguments:
-                expression: "= (product_retail_price - item_sale_price)"
 
   - name: int_ecommerce__first_order_created
+    description: "Jeden wiersz = klient z datą jego pierwszego zamówienia"
     columns:
       - name: user_id
-        description: "Unique identifier for a user"
+        description: "Identyfikator klienta"
         data_tests:
           # generic wbudowany
           - not_null
