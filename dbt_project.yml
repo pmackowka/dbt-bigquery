@@ -27,6 +27,18 @@ models:
       # group pilnuje tylko ref() między modelami. Dostęp do danych daje IAM, nie dbt.
       +group: sales
 
+seeds:
+  dbt_bigquery_bq:
+    +persist_docs:
+      relation: true
+      columns: true
+
+snapshots:
+  dbt_bigquery_bq:
+    +persist_docs:
+      relation: true
+      columns: true
+
 data_tests:
   dbt_bigquery_bq:
     # warn nie zatrzymuje builda. Kolumny pod joinami i agregacjami dostają error w YAML modelu.
