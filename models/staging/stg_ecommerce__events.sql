@@ -19,7 +19,8 @@ SELECT
 	event_type,
 	traffic_source,
 	browser,
-	ip_address,
+	-- Maskowanie: ostatni oktet IPv4 zerowany (/24), pełny adres nie wychodzi poza źródło
+	NET.IP_TO_STRING(NET.IP_TRUNC(NET.SAFE_IP_FROM_STRING(ip_address), 24)) AS ip_network,
 	city,
 	state,
 	postal_code,
@@ -40,7 +41,7 @@ Przykładowy wynik w BigQuery (zdjęcie z dnia generowania, nie kontrakt): 14 ko
 | event_type      | STRING    | home                                 | department                               | product                              |
 | traffic_source  | STRING    | YouTube                              | YouTube                                  | YouTube                              |
 | browser         | STRING    | Chrome                               | Chrome                                   | Chrome                               |
-| ip_address      | STRING    | x.x.x.x                              | x.x.x.x                                  | x.x.x.x                              |
+| ip_network      | STRING    | x.x.x.0                              | x.x.x.0                                  | x.x.x.0                              |
 | city            | STRING    | Los Angeles                          | Los Angeles                              | Los Angeles                          |
 | state           | STRING    | California                           | California                               | California                           |
 | postal_code     | STRING    | 91352                                | 91352                                    | 91352                                |

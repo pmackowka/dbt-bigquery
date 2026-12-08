@@ -252,6 +252,17 @@ models:
     columns:
       - name: brand_name
         description: "Marka wyciągnięta z web_link funkcją get_brand_name; NULL, gdy adres nie ma /brand/."
+      - name: ip_network
+        description: "Adres IP obcięty do sieci /24 (ostatni oktet to 0); NULL, gdy źródło ma niepoprawny adres."
+        data_tests:
+          # generic wbudowany
+          - not_null
+          # generic z paczki
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "LIKE '%.0'"
+              config:
+                severity: error
       - name: event_id
         description: "Klucz główny zdarzenia."
         data_tests:
