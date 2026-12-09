@@ -1,5 +1,5 @@
 {# Silver: jeden wiersz = zdarzenie w serwisie. Widok, bo w sandboxie nie ma DML (MERGE z incremental) i liczy się limit 10 GiB storage. #}
-{# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt build -s stg_ecommerce__events --indirect-selection cautious #}
+{# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt build -s +stg_ecommerce__events --indirect-selection cautious #}
 WITH source AS (
 	SELECT *
 	FROM {{ source('thelook_ecommerce', 'events') }}

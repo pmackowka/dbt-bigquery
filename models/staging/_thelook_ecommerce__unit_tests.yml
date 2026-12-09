@@ -1,4 +1,4 @@
-# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt test -s path:models/staging/_thelook_ecommerce__unit_tests.yml
+# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt build -s get_brand_name path:models/staging/_thelook_ecommerce__unit_tests.yml
 unit_tests:
   - name: test_events_extracts_brand_name
     model: stg_ecommerce__events
