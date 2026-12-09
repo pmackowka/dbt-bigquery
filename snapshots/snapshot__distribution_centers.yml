@@ -1,0 +1,41 @@
+# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt build -s snapshot__distribution_centers
+snapshots:
+  - name: snapshot__distribution_centers
+    description: "Historia zmian centrów dystrybucji (SCD2); pusty dbt_valid_to oznacza wersję aktualną."
+    relation: source('thelook_ecommerce', 'distribution_centers')
+    config:
+      schema: snapshots  # dw_dev_snapshots albo dw_prod_snapshots, zależnie od targetu
+      unique_key: id
+      strategy: check  # źródło nie ma kolumny z datą zmiany
+      check_cols: [name, latitude, longitude]
+    columns:
+      - name: id
+        description: "Identyfikator centrum."
+        data_tests:
+          # generic wbudowany
+          - unique:
+              config:
+                where: "dbt_valid_to IS NULL"  # jedna aktualna wersja na centrum
+                severity: error
+      - name: dbt_scd_id
+        description: "Unikalny klucz wiersza wersji; używany wewnętrznie przez dbt."
+      - name: dbt_updated_at
+        description: "Znacznik zmiany rekordu źródłowego w chwili wstawienia wiersza; przy strategii check to czas przebiegu."
+      - name: dbt_valid_from
+        description: "Początek ważności wersji: czas wstawienia wiersza."
+      - name: dbt_valid_to
+        description: "Koniec ważności wersji; NULL oznacza wersję aktualną."
+
+# Przykładowy wynik w BigQuery po pierwszym przebiegu (zdjęcie z dnia generowania, nie kontrakt): 9 kolumn, trzy pierwsze wiersze wg id. Czasy bez Z.
+# Pierwsze 5 kolumn to kopia źródła, ostatnie 4 dokłada dbt. dbt_valid_to NULL = wersja aktualna; dbt_valid_from i dbt_updated_at równe czasowi przebiegu.
+# | kolumna                  | typ       | wiersz 1                         | wiersz 2                         | wiersz 3                         |
+# |--------------------------|-----------|----------------------------------|----------------------------------|----------------------------------|
+# | id                       | INT64     | 1                                | 2                                | 3                                |
+# | name                     | STRING    | Memphis TN                       | Chicago IL                       | Houston TX                       |
+# | latitude                 | FLOAT64   | 35.1174                          | 41.8369                          | 29.7604                          |
+# | longitude                | FLOAT64   | -89.9711                         | -87.6847                         | -95.3698                         |
+# | distribution_center_geom | GEOGRAPHY | POINT(-89.9711 35.1174)          | POINT(-87.6847 41.8369)          | POINT(-95.3698 29.7604)          |
+# | dbt_scd_id               | STRING    | 8e779fc2287f7b935a32de6c9663888b | cbb6344e1319d8b2ce71a395e548e579 | d7ceab39477f26251a6f8f555486b8b1 |
+# | dbt_updated_at           | TIMESTAMP | 2026-12-09 10:30:43.904284       | 2026-12-09 10:30:43.904284       | 2026-12-09 10:30:43.904284       |
+# | dbt_valid_from           | TIMESTAMP | 2026-12-09 10:30:43.904284       | 2026-12-09 10:30:43.904284       | 2026-12-09 10:30:43.904284       |
+# | dbt_valid_to             | TIMESTAMP | NULL                             | NULL                             | NULL                             |
