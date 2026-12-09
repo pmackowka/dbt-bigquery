@@ -1,4 +1,4 @@
-# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt parse && uvx --env-file .env --from "dbt-metricflow[dbt-bigquery]" mf query --saved-query monthly_performance
+# Uruchomienie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt parse && uvx --env-file .env --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf query --saved-query monthly_performance
 # warstwa semantyczna
 saved_queries:
   - name: monthly_performance

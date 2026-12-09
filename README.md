@@ -131,13 +131,13 @@ Diagramy UML (model gold, przebieg w GitHub Actions, ochrona `main`) → [uml-di
 
 4 modele semantyczne, 10 metryk i 2 zapisane zapytania w `models/marts/`. Co gdzie siedzi → [docs/warstwa-semantyczna.md](docs/warstwa-semantyczna.md).
 
-CLI `mf` nie jest w `pyproject.toml`, uruchamia się przez `uvx`. `dbt parse` przepuszcza błędny wymiar w zapisanym zapytaniu, więc osobno działa `validate-configs`:
+CLI `mf` nie jest w `pyproject.toml`: dbt-metricflow ciągnie dbt-core, który w tym samym środowisku podmienia komendę `dbt` na wersję 1.12.8 zamiast 2.0. Dlatego `mf` działa przez `uvx` w osobnym środowisku, z przypiętą wersją. `dbt parse` przepuszcza błędny wymiar w zapisanym zapytaniu, więc osobno działa `validate-configs`:
 
 ```bash
 uv run --env-file .env dbt parse
-uvx --env-file .env --from "dbt-metricflow[dbt-bigquery]" mf validate-configs
-uvx --env-file .env --from "dbt-metricflow[dbt-bigquery]" mf query --metrics revenue,margin_rate --group-by metric_time__month
-uvx --env-file .env --from "dbt-metricflow[dbt-bigquery]" mf query --saved-query category_performance
+uvx --env-file .env --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf validate-configs
+uvx --env-file .env --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf query --metrics revenue,margin_rate --group-by metric_time__month
+uvx --env-file .env --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf query --saved-query category_performance
 ```
 
 **Co działa lokalnie, a co wymaga dbt platform:**
