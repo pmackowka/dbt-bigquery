@@ -30,10 +30,20 @@
 /models/        @pmackowka
 /macros/        @pmackowka
 
+# Testy singular pilnują liczb w gold, a funkcje (UDF) zmieniają kolumny staging - obie zmiany
+# przechodzą bez kontraktu, więc osłabienie testu albo funkcji nie zatrzyma builda.
+/tests/                @pmackowka
+/functions/            @pmackowka
+
 # Konfiguracja, która zmienia zachowanie całego projektu (defaulty, pakiety, profil).
 /dbt_project.yml       @pmackowka
 /packages.yml          @pmackowka
+/package-lock.yml      @pmackowka
 /profiles.yml          @pmackowka
+
+# Wersje Pythona i narzędzi (dbt, adapter) lokalnie i w CI.
+/pyproject.toml        @pmackowka
+/uv.lock               @pmackowka
 
 # Bez tej reguły dałoby się zmienić listę właścicieli bez ich zgody.
 /.github/              @pmackowka
