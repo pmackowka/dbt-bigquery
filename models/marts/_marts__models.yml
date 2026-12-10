@@ -46,6 +46,9 @@ models:
       - name: iso_week
         data_type: INT64
         description: "Numer tygodnia według ISO 8601 (tydzień od poniedziałku)."
+      - name: iso_year
+        data_type: INT64
+        description: "Rok według ISO 8601, do pary z iso_week; początek stycznia i koniec grudnia mogą należeć do sąsiedniego roku ISO."
       - name: iso_day_of_week
         data_type: INT64
         description: "Dzień tygodnia według ISO 8601; 1 = poniedziałek, 7 = niedziela."

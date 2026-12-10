@@ -55,6 +55,7 @@ classDiagram
         year
         month
         iso_week
+        iso_year
         is_weekend
     }
 
