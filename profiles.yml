@@ -16,3 +16,9 @@ dbt_bigquery_bq:
       project: dbt-bigquery-bq
       dataset: dw_prod
       location: US
+    ci:
+      type: bigquery
+      method: oauth
+      project: dbt-bigquery-bq
+      dataset: dw_ci  # puste tabele z `--empty`, żeby CI nie zużywało limitu 10 GiB sandboxa
+      location: US
