@@ -1,9 +1,9 @@
 {#
 	Drukuje w logu gotowy szkielet modelu staging dla tabeli źródłowej, żeby nie przepisywać kolumn ręcznie.
 	Nic nie zapisuje ani nie buduje - wynik kopiujesz do nowego pliku .sql.
-	Wywołanie: dbt run-operation generate_base_model --args '{"source_name": "thelook_ecommerce", "table_name": "orders"}'
+	Wywołanie: cd /Users/p/Documents/dev/dbt-bigquery && uv run --env-file .env dbt run-operation generate_base_model --args '{"source_name": "thelook_ecommerce", "table_name": "orders"}'
 
-	Zmodyfikowana kopia generate_base_model z dbt-labs/codegen (Apache-2.0, https://github.com/dbt-labs/dbt-codegen):
+	Zmodyfikowana kopia generate_base_model z dbt-labs/codegen (Apache-2.0, https://github.com/dbt-labs/dbt-codegen, treść licencji: licenses/dbt-codegen-LICENSE.txt):
 	kolumna id dostaje nazwę <tabela>_id, usunięty parametr case_sensitive_cols.
 	Pakietu codegen nie ma w packages.yml - makro projektu wygrywa z makrem pakietu o tej samej nazwie.
 #}

@@ -282,3 +282,5 @@ Ten link **działa tylko na moim koncie GitHub** — repo jest prywatne i takie 
 Projekt powstał na kursie Udemy [2025 Mastering dbt (Data Build Tool) - From Beginner to Pro](https://www.udemy.com/course/mastering-dbt-data-build-tool-bootcamp/) (Jack Colsey) i jest jego mocno przerobioną wersją. Zmiany względem projektu kursu widać w historii commitów.
 
 Własny kod i dokumentacja — [MIT](LICENSE). Fragmenty pochodzące z projektu kursu pozostają własnością autora kursu i podlegają warunkom Udemy; licencja MIT ich nie obejmuje.
+
+Makro `macros/macro_generate_base_model.sql` to zmodyfikowana kopia `generate_base_model` z [dbt-labs/dbt-codegen](https://github.com/dbt-labs/dbt-codegen) na licencji Apache-2.0; jej treść jest w [licenses/dbt-codegen-LICENSE.txt](licenses/dbt-codegen-LICENSE.txt), a zmiany opisuje nagłówek makra.
