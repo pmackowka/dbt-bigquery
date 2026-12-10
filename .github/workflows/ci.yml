@@ -1,4 +1,4 @@
-# Uruchomienie lokalnie (te same komendy co w jobie): cd /Users/p/Documents/dev/dbt-bigquery && DBT_TARGET=ci uv run --env-file .env dbt build --empty --exclude "snapshot__distribution_centers+"
+# Uruchomienie lokalnie (te same komendy co w jobie): cd /Users/p/Documents/dev/dbt-bigquery && DBT_TARGET=ci uv run --env-file .env dbt build --empty --exclude "snapshot__distribution_centers+" --exclude-resource-type unit_test && DBT_TARGET=ci uv run --env-file .env dbt test --select "resource_type:unit_test"
 name: CI
 
 on:
@@ -37,7 +37,10 @@ jobs:
 
       # Puste tabele w dw_ci: testy jednostkowe i testy danych biegną, a limit 10 GiB sandboxa się nie zużywa.
       # Snapshot z jego testem odpada (plus na końcu = także to, co od niego zależy), bo drugi przebieg wymaga DML, którego sandbox nie obsługuje.
-      - run: uv run dbt build --empty --exclude "snapshot__distribution_centers+"
+      - run: uv run dbt build --empty --exclude "snapshot__distribution_centers+" --exclude-resource-type unit_test
+
+      # Testy jednostkowe osobno i bez --empty: --empty opróżnia także ich dane wejściowe, więc dostają 0 wierszy zamiast zadanych w YAML.
+      - run: uv run dbt test --select "resource_type:unit_test"
 
       # mf czyta manifest semantyczny z target/, a validate-configs odpytuje tabele z dw_ci.
       - run: uv run dbt parse

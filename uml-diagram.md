@@ -164,8 +164,8 @@ sequenceDiagram
     REPO->>CI: start na pull_request
     CI->>IAM: token OIDC (Workload Identity Federation)
     IAM-->>CI: krótkotrwały token konta dbt-runner
-    CI->>BQ: dbt build --empty (modele, testy jednostkowe i testy danych)
-    CI->>CI: dbt parse, mf validate-configs
+    CI->>BQ: dbt build --empty (modele i testy danych)
+    CI->>CI: testy jednostkowe, dbt parse, mf validate-configs
     CI-->>REPO: zielony albo czerwony status
     REPO->>O: prośba o review (ścieżki z CODEOWNERS)
     O->>REPO: zatwierdzenie
@@ -178,6 +178,6 @@ sequenceDiagram
 |---|---|
 | 3–4 | bez klucza JSON w sekretach repozytorium; warunek providera wpuszcza tylko to repo |
 | 5 | `--empty` buduje relacje bez wierszy, więc CI nie zużywa limitu storage sandboxa; snapshot odpada, bo wymaga DML |
-| 6 | `dbt parse` nie wyłapuje błędnego wymiaru, `mf validate-configs` tak |
+| 6 | testy jednostkowe idą bez `--empty`, bo ta flaga opróżnia ich dane wejściowe; `dbt parse` nie wyłapuje błędnego wymiaru, `mf validate-configs` tak |
 | 7 | status CI zablokuje merge dopiero po dodaniu go do rulesetu |
 | 11–12 | właściciel omija PR, więc CI sprawdza jego zmianę już po wypchnięciu |
