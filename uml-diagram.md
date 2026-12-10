@@ -69,6 +69,43 @@ classDiagram
 
 Tabele pokazują wybrane kolumny; pełna lista z typami jest w kontraktach w `models/marts/_marts__models.yml`.
 
+# Diagram przepływu: targety dbt (dev, ci, prod)
+
+> **Częściowo planowane.** Targety `dev`, `ci` i `prod` są w `profiles.yml`; `.github/workflows/ci.yml` i `pipeline.yml` jeszcze nie istnieją.
+
+Target wybiera zmienna `DBT_TARGET` (domyślnie `dev`). Ten sam kod buduje się w trzech datasetach, a różni je to, kto uruchamia i po co.
+
+```mermaid
+flowchart LR
+    subgraph DEV["dev: ty, lokalnie"]
+        direction TB
+        d1["uv run dbt build -s model"] --> d2[("dw_dev: tabele z danymi")]
+    end
+    subgraph CI["ci: Pull Request i push do main"]
+        direction TB
+        c1["dbt run --empty<br/>dbt test: unit<br/>mf validate-configs"] --> c2[("dw_ci: puste tabele")]
+    end
+    subgraph PROD["prod: po zmianie na main"]
+        direction TB
+        p1["dbt source freshness<br/>dbt build --target prod"] --> p2[("dw_prod: tabele z danymi")]
+    end
+    DEV -->|"commit i push"| CI
+    CI -->|"zielony status i merge"| PROD
+```
+
+| Target | Kiedy | Po co | Dane |
+|---|---|---|---|
+| `dev` | piszesz albo poprawiasz model | szybko zobaczyć prawdziwy wynik i sprawdzić kontrakt | prawdziwe, tylko Twoje |
+| `ci` | każdy Pull Request i push do `main` | sprawdzić, czy kod się buduje i testy jednostkowe przechodzą, zanim zmiana dotrze do `main` | zero wierszy (`--empty`) |
+| `prod` | zmiana trafia na `main` | tabele, z których czytają analitycy i `mf` | prawdziwe, po przejściu testów |
+
+| Scenariusz | `dev` | `ci` | `prod` |
+|---|---|---|---|
+| Dodajesz `iso_year` do `dim_date` | `dbt build -s dim_date`: kontrakt i testy na prawdziwych danych | `--empty` sprawdza, że SQL i kontrakt się budują | tabela z nową kolumną |
+| Ktoś zmienia filtr `NOT IN ('Cancelled', 'Returned')` w metryce `revenue` | `mf query --metrics revenue` pokazuje nową liczbę | `mf validate-configs` łapie błędną definicję | analitycy dostają nową definicję przychodu |
+| Źródło nie odświeżyło się od dni | nie dotyczy | nie dotyczy | `source freshness` zatrzymuje przebieg, zostaje poprzednia tabela |
+| Dwa Pull Requesty naraz | każdy ma swój lokalny `dw_dev` | oba piszą do jednego `dw_ci`, więc `concurrency` w `ci.yml` anuluje starszy przebieg | nie dotyczy |
+
 # Diagram sekwencji UML: przebieg produkcyjny (źródło → gold)
 
 > **Planowane.** `.github/workflows/pipeline.yml` jeszcze nie istnieje; diagram opisuje, jak ma działać.
@@ -119,7 +156,7 @@ sequenceDiagram
     actor C as Collaborator
     participant REPO as GitHub (main, ruleset)
     participant CI as GitHub Actions (ci.yml)
-    participant BQ as BigQuery (dataset ci, puste tabele)
+    participant BQ as BigQuery (dataset dw_ci, puste tabele)
     actor O as Właściciel
 
     C->>REPO: push gałęzi i Pull Request
