@@ -148,7 +148,7 @@ Snapshot jest poza tym przebiegiem: kolejne uruchomienia zapisują przez DML, kt
 
 # Diagram sekwencji UML: zmiana w kodzie (CI i ochrona `main`)
 
-> **Częściowo planowane.** Ruleset, `CODEOWNERS`, target `ci` i `ci.yml` działają; status CI nie jest jeszcze wymagany w rulesecie, więc nie blokuje merge.
+> **Częściowo planowane.** Ruleset, `CODEOWNERS`, target `ci` i `ci.yml` działają; wymóg zielonego statusu `dbt` jest w `.github/ruleset-main.json`, ale zaczyna blokować merge dopiero po wysłaniu pliku do GitHuba (`gh api … PUT`).
 
 ```mermaid
 sequenceDiagram
@@ -169,7 +169,7 @@ sequenceDiagram
     CI-->>REPO: zielony albo czerwony status
     REPO->>O: prośba o review (ścieżki z CODEOWNERS)
     O->>REPO: zatwierdzenie
-    C->>REPO: merge do main
+    C->>REPO: merge do main (tylko przy zielonym statusie dbt)
     O->>REPO: git push origin main (bypass)
     REPO->>CI: start na push do main
 ```
@@ -179,5 +179,5 @@ sequenceDiagram
 | 3–4 | bez klucza JSON w sekretach repozytorium; warunek providera wpuszcza tylko to repo |
 | 5 | `--empty` buduje relacje bez wierszy, więc CI nie zużywa limitu storage sandboxa; snapshot odpada, bo wymaga DML |
 | 6 | testy jednostkowe idą bez `--empty`, bo ta flaga opróżnia ich dane wejściowe; `dbt parse` nie wyłapuje błędnego wymiaru, `mf validate-configs` tak |
-| 7 | status CI zablokuje merge dopiero po dodaniu go do rulesetu |
+| 7 | reguła `required_status_checks` w rulesecie: merge możliwy tylko przy zielonym statusie `dbt`; bypass właściciela ją omija |
 | 11–12 | właściciel omija PR, więc CI sprawdza jego zmianę już po wypchnięciu |
