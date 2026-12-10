@@ -71,7 +71,7 @@ Tabele pokazują wybrane kolumny; pełna lista z typami jest w kontraktach w `mo
 
 # Diagram przepływu: targety dbt (dev, ci, prod)
 
-> **Częściowo planowane.** Targety `dev`, `ci` i `prod` są w `profiles.yml`; `.github/workflows/ci.yml` i `pipeline.yml` jeszcze nie istnieją.
+> **Częściowo planowane.** Targety `dev`, `ci` i `prod` są w `profiles.yml`, a `ci.yml` działa; `.github/workflows/pipeline.yml` jeszcze nie istnieje.
 
 Target wybiera zmienna `DBT_TARGET` (domyślnie `dev`). Ten sam kod buduje się w trzech datasetach, a różni je to, kto uruchamia i po co.
 
@@ -83,7 +83,7 @@ flowchart LR
     end
     subgraph CI["ci: Pull Request i push do main"]
         direction TB
-        c1["dbt run --empty<br/>dbt test: unit<br/>mf validate-configs"] --> c2[("dw_ci: puste tabele")]
+        c1["dbt build --empty<br/>mf validate-configs"] --> c2[("dw_ci: puste tabele")]
     end
     subgraph PROD["prod: po zmianie na main"]
         direction TB
@@ -104,7 +104,7 @@ flowchart LR
 | Dodajesz `iso_year` do `dim_date` | `dbt build -s dim_date`: kontrakt i testy na prawdziwych danych | `--empty` sprawdza, że SQL i kontrakt się budują | tabela z nową kolumną |
 | Ktoś zmienia filtr `NOT IN ('Cancelled', 'Returned')` w metryce `revenue` | `mf query --metrics revenue` pokazuje nową liczbę | `mf validate-configs` łapie błędną definicję | analitycy dostają nową definicję przychodu |
 | Źródło nie odświeżyło się od dni | nie dotyczy | nie dotyczy | `source freshness` zatrzymuje przebieg, zostaje poprzednia tabela |
-| Dwa Pull Requesty naraz | każdy ma swój lokalny `dw_dev` | oba piszą do jednego `dw_ci`, więc `concurrency` w `ci.yml` anuluje starszy przebieg | nie dotyczy |
+| Dwa Pull Requesty naraz | każdy ma swój lokalny `dw_dev` | oba piszą do jednego `dw_ci`, więc `concurrency` w `ci.yml` ustawia je w kolejce, jeden naraz | nie dotyczy |
 
 # Diagram sekwencji UML: przebieg produkcyjny (źródło → gold)
 
@@ -148,7 +148,7 @@ Snapshot jest poza tym przebiegiem: kolejne uruchomienia zapisują przez DML, kt
 
 # Diagram sekwencji UML: zmiana w kodzie (CI i ochrona `main`)
 
-> **Częściowo planowane.** Ruleset i `CODEOWNERS` działają; `.github/workflows/ci.yml` i target `ci` jeszcze nie istnieją.
+> **Częściowo planowane.** Ruleset, `CODEOWNERS`, target `ci` i `ci.yml` działają; status CI nie jest jeszcze wymagany w rulesecie, więc nie blokuje merge.
 
 ```mermaid
 sequenceDiagram
@@ -156,13 +156,15 @@ sequenceDiagram
     actor C as Collaborator
     participant REPO as GitHub (main, ruleset)
     participant CI as GitHub Actions (ci.yml)
+    participant IAM as Google IAM
     participant BQ as BigQuery (dataset dw_ci, puste tabele)
     actor O as Właściciel
 
     C->>REPO: push gałęzi i Pull Request
     REPO->>CI: start na pull_request
-    CI->>BQ: dbt run --select "+test_type:unit" --empty
-    CI->>BQ: dbt test --select "test_type:unit"
+    CI->>IAM: token OIDC (Workload Identity Federation)
+    IAM-->>CI: krótkotrwały token konta dbt-runner
+    CI->>BQ: dbt build --empty (modele, testy jednostkowe i testy danych)
     CI->>CI: dbt parse, mf validate-configs
     CI-->>REPO: zielony albo czerwony status
     REPO->>O: prośba o review (ścieżki z CODEOWNERS)
@@ -174,7 +176,8 @@ sequenceDiagram
 
 | Krok | Po co |
 |---|---|
-| 3–4 | `--empty` buduje relacje bez wierszy, więc CI nie zużywa limitu storage sandboxa |
-| 5 | `dbt parse` nie wyłapuje błędnego wymiaru, `mf validate-configs` tak |
-| 6 | status CI zablokuje merge dopiero po dodaniu go do rulesetu |
-| 10–11 | właściciel omija PR, więc CI sprawdza jego zmianę już po wypchnięciu |
+| 3–4 | bez klucza JSON w sekretach repozytorium; warunek providera wpuszcza tylko to repo |
+| 5 | `--empty` buduje relacje bez wierszy, więc CI nie zużywa limitu storage sandboxa; snapshot odpada, bo wymaga DML |
+| 6 | `dbt parse` nie wyłapuje błędnego wymiaru, `mf validate-configs` tak |
+| 7 | status CI zablokuje merge dopiero po dodaniu go do rulesetu |
+| 11–12 | właściciel omija PR, więc CI sprawdza jego zmianę już po wypchnięciu |

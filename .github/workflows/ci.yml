@@ -1,0 +1,46 @@
+# Uruchomienie lokalnie (te same komendy co w jobie): cd /Users/p/Documents/dev/dbt-bigquery && DBT_TARGET=ci uv run --env-file .env dbt build --empty --exclude "snapshot__distribution_centers+"
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write  # bez tego job nie dostanie tokenu OIDC, więc WIF nie zadziała
+
+concurrency:
+  group: ci  # wszystkie przebiegi budują w jednym datasecie dw_ci, więc czekają w kolejce zamiast działać naraz
+
+env:
+  DBT_TARGET: ci
+
+jobs:
+  dbt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: dbt-runner@dbt-bigquery-bq.iam.gserviceaccount.com
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - run: uv sync --frozen
+
+      - run: uv run dbt deps
+
+      # Puste tabele w dw_ci: testy jednostkowe i testy danych biegną, a limit 10 GiB sandboxa się nie zużywa.
+      # Snapshot z jego testem odpada (plus na końcu = także to, co od niego zależy), bo drugi przebieg wymaga DML, którego sandbox nie obsługuje.
+      - run: uv run dbt build --empty --exclude "snapshot__distribution_centers+"
+
+      # mf czyta manifest semantyczny z target/, a validate-configs odpytuje tabele z dw_ci.
+      - run: uv run dbt parse
+
+      # Osobno przez uvx: dbt-metricflow w środowisku projektu podmieniłby dbt 2.0 na dbt-core 1.12.
+      - run: uvx --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf validate-configs
