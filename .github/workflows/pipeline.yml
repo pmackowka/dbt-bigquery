@@ -1,0 +1,43 @@
+# Uruchomienie lokalnie (te same komendy co w jobie): cd /Users/p/Documents/dev/dbt-bigquery && DBT_TARGET=prod uv run --env-file .env dbt source freshness && DBT_TARGET=prod uv run --env-file .env dbt build --exclude "snapshot__distribution_centers+"
+name: Pipeline
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write  # bez tego job nie dostanie tokenu OIDC, więc WIF nie zadziała
+
+concurrency:
+  group: pipeline  # jeden przebieg naraz do dw_prod; nowy czeka, a nie przerywa trwającego
+  cancel-in-progress: false
+
+env:
+  DBT_TARGET: prod
+
+jobs:
+  dbt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: dbt-runner@dbt-bigquery-bq.iam.gserviceaccount.com
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - run: uv sync --frozen
+
+      - run: uv run dbt deps
+
+      # Przy przeterminowanym źródle (error_after w sources) krok kończy się błędem i przebieg staje, zanim przebudujemy gold na starych danych.
+      - run: uv run dbt source freshness
+
+      # Bez --empty: dw_prod ma dostać prawdziwe dane. Snapshot odpada, bo drugi przebieg wymaga DML, którego sandbox nie obsługuje.
+      - run: uv run dbt build --exclude "snapshot__distribution_centers+"
