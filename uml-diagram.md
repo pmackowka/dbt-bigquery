@@ -71,7 +71,7 @@ Tabele pokazują wybrane kolumny; pełna lista z typami jest w kontraktach w `mo
 
 # Diagram przepływu: targety dbt (dev, ci, prod)
 
-> **Częściowo planowane.** Targety `dev`, `ci` i `prod` są w `profiles.yml`, a `ci.yml` działa; `.github/workflows/pipeline.yml` jeszcze nie istnieje.
+> **Działa.** Targety `dev`, `ci` i `prod` są w `profiles.yml`, a `ci.yml` i `pipeline.yml` uruchamiają się na GitHubie.
 
 Target wybiera zmienna `DBT_TARGET` (domyślnie `dev`). Ten sam kod buduje się w trzech datasetach, a różni je to, kto uruchamia i po co.
 
@@ -85,99 +85,72 @@ flowchart LR
         direction TB
         c1["dbt build --empty<br/>mf validate-configs"] --> c2[("dw_ci: puste tabele")]
     end
+    GATE{"Bramka rulesetu main:<br/>status dbt zielony<br/>i review właściciela"}
     subgraph PROD["prod: po zmianie na main"]
         direction TB
-        p1["dbt source freshness<br/>dbt build --target prod"] --> p2[("dw_prod: tabele z danymi")]
+        p1["dbt source freshness"] --> p2["dbt build"] --> p3[("dw_prod: tabele z danymi")]
     end
-    DEV -->|"commit i push"| CI
-    CI -->|"zielony status i merge"| PROD
+    STOP1["STOP: merge zablokowany"]
+    STOP2["STOP: kolejne kroki i modele niżej się nie wykonują"]
+    DEV -->|"push gałęzi i Pull Request"| CI
+    CI --> GATE
+    GATE -->|"spełniona: merge"| PROD
+    GATE -.->|"czerwony status albo brak review"| STOP1
+    p1 -.->|"źródło za stare"| STOP2
+    p2 -.->|"test pada"| STOP2
+    DEV -.->|"właściciel: push prosto na main, bypass bramki"| PROD
+    classDef stop fill:#fdd,stroke:#c00,color:#600
+    class STOP1,STOP2 stop
 ```
 
-| Target | Kiedy | Po co | Dane |
-|---|---|---|---|
-| `dev` | piszesz albo poprawiasz model | szybko zobaczyć prawdziwy wynik i sprawdzić kontrakt | prawdziwe, tylko Twoje |
-| `ci` | każdy Pull Request i push do `main` | sprawdzić, czy kod się buduje i testy jednostkowe przechodzą, zanim zmiana dotrze do `main` | zero wierszy (`--empty`) |
-| `prod` | zmiana trafia na `main` | tabele, z których czytają analitycy i `mf` | prawdziwe, po przejściu testów |
+Bramka to ruleset `main`: zatrzymuje PR-y collaboratora, a Twój push prosto na `main` ją omija (CI sprawdza go po wypchnięciu).
+
+| Target | Kiedy | Dane |
+|---|---|---|
+| `dev` | piszesz model | prawdziwe, Twoje |
+| `ci` | PR i push do `main` | zero wierszy (`--empty`) |
+| `prod` | zmiana na `main` | prawdziwe, po testach |
 
 | Scenariusz | `dev` | `ci` | `prod` |
 |---|---|---|---|
-| Dodajesz `iso_year` do `dim_date` | `dbt build -s dim_date`: kontrakt i testy na prawdziwych danych | `--empty` sprawdza, że SQL i kontrakt się budują | tabela z nową kolumną |
-| Ktoś zmienia filtr `NOT IN ('Cancelled', 'Returned')` w metryce `revenue` | `mf query --metrics revenue` pokazuje nową liczbę | `mf validate-configs` łapie błędną definicję | analitycy dostają nową definicję przychodu |
-| Źródło nie odświeżyło się od dni | nie dotyczy | nie dotyczy | `source freshness` zatrzymuje przebieg, zostaje poprzednia tabela |
-| Dwa Pull Requesty naraz | każdy ma swój lokalny `dw_dev` | oba piszą do jednego `dw_ci`, więc `concurrency` w `ci.yml` ustawia je w kolejce, jeden naraz | nie dotyczy |
+| Nowa kolumna `iso_year` | `dbt build -s dim_date` | `--empty`: SQL i kontrakt się budują | tabela z kolumną |
+| Zmiana filtra w metryce `revenue` | `mf query --metrics revenue` | `mf validate-configs` | nowa definicja przychodu |
 
-# Diagram sekwencji UML: przebieg produkcyjny (źródło → gold)
+# Diagram sekwencji UML: od zmiany w kodzie do prod
 
-> **Planowane.** `.github/workflows/pipeline.yml` jeszcze nie istnieje; diagram opisuje, jak ma działać.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant GH as GitHub Actions (pipeline.yml)
-    participant IAM as Google IAM
-    participant D as dbt
-    box transparent Bronze
-        participant SRC as thelook_ecommerce (publiczny)
-    end
-    box transparent Silver (dw_prod, widoki)
-        participant S as stg_*, int_*
-    end
-    box transparent Gold (dw_prod, tabele)
-        participant G as dim_*, fct_*
-    end
-    actor A as Analityk (mf)
-
-    GH->>IAM: token OIDC (Workload Identity Federation)
-    IAM-->>GH: krótkotrwały token konta dbt-runner
-    GH->>D: uv sync --frozen, dbt deps
-    D->>SRC: dbt source freshness
-    Note over D,SRC: dane za stare, kod wyjścia 1, koniec przebiegu
-    D->>S: dbt build --target prod: widoki i testy
-    D->>G: tabele z kontraktami i testami
-    Note over S,G: błąd testu, modele niżej SKIP, zostaje poprzednia tabela
-    A->>G: mf query (metryki)
-```
-
-| Krok | Po co |
-|---|---|
-| 1–2 | bez klucza JSON w sekretach repozytorium |
-| 4 | nie budujemy na starych danych |
-| 5–6 | testy po każdym modelu zatrzymują złe dane przed gold |
-
-Snapshot jest poza tym przebiegiem: kolejne uruchomienia zapisują przez DML, którego sandbox nie obsługuje.
-
-# Diagram sekwencji UML: zmiana w kodzie (CI i ochrona `main`)
-
-> **Częściowo planowane.** Ruleset, `CODEOWNERS`, target `ci` i `ci.yml` działają; wymóg zielonego statusu `dbt` jest w `.github/ruleset-main.json`, ale zaczyna blokować merge dopiero po wysłaniu pliku do GitHuba (`gh api … PUT`).
+> **Działa.** `ci.yml`, `pipeline.yml`, ruleset (ze statusem `dbt`) i `CODEOWNERS` są aktywne na GitHubie.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor C as Collaborator
-    participant REPO as GitHub (main, ruleset)
-    participant CI as GitHub Actions (ci.yml)
-    participant IAM as Google IAM
-    participant BQ as BigQuery (dataset dw_ci, puste tabele)
     actor O as Właściciel
+    participant REPO as GitHub (main, ruleset)
+    participant GH as GitHub Actions
+    participant IAM as Google IAM
+    participant BQ as BigQuery (dw_ci, dw_prod)
+    participant SRC as thelook_ecommerce (publiczny)
+    actor A as Analityk (mf)
 
     C->>REPO: push gałęzi i Pull Request
-    REPO->>CI: start na pull_request
-    CI->>IAM: token OIDC (Workload Identity Federation)
-    IAM-->>CI: krótkotrwały token konta dbt-runner
-    CI->>BQ: dbt build --empty (modele i testy danych)
-    CI->>CI: testy jednostkowe, dbt parse, mf validate-configs
-    CI-->>REPO: zielony albo czerwony status
-    REPO->>O: prośba o review (ścieżki z CODEOWNERS)
+    REPO->>GH: ci.yml (pull_request)
+    GH->>IAM: token OIDC (Workload Identity Federation)
+    IAM-->>GH: krótkotrwały token konta dbt-runner
+    Note over GH,IAM: bez klucza JSON w sekretach, a warunek providera wpuszcza tylko to repo
+    GH->>BQ: dbt build --empty (modele i testy danych) w dw_ci
+    Note over GH,BQ: puste tabele nie zużywają limitu sandboxa, snapshot odpada, bo wymaga DML
+    GH->>GH: testy jednostkowe, dbt parse, mf validate-configs
+    Note over GH: testy jednostkowe idą bez --empty, bo ta flaga opróżnia ich dane. mf łapie błędny wymiar, którego dbt parse nie widzi
+    GH-->>REPO: status dbt zielony albo czerwony
+    REPO->>O: prośba o review (CODEOWNERS)
     O->>REPO: zatwierdzenie
-    C->>REPO: merge do main (tylko przy zielonym statusie dbt)
-    O->>REPO: git push origin main (bypass)
-    REPO->>CI: start na push do main
+    Note over REPO: bramka rulesetu, merge tylko przy zielonym statusie dbt i review
+    C->>REPO: merge do main
+    O->>REPO: git push origin main (bypass bramki)
+    REPO->>GH: ci.yml i pipeline.yml (push na main)
+    GH->>SRC: dbt source freshness
+    Note over GH,SRC: źródło za stare to błąd, koniec przebiegu, dw_prod bez zmian
+    GH->>BQ: dbt build (DBT_TARGET=prod) w dw_prod
+    Note over GH,BQ: błąd testu, modele niżej SKIP, ale model z błędem jest już zapisany
+    A->>BQ: mf query (metryki)
 ```
-
-| Krok | Po co |
-|---|---|
-| 3–4 | bez klucza JSON w sekretach repozytorium; warunek providera wpuszcza tylko to repo |
-| 5 | `--empty` buduje relacje bez wierszy, więc CI nie zużywa limitu storage sandboxa; snapshot odpada, bo wymaga DML |
-| 6 | testy jednostkowe idą bez `--empty`, bo ta flaga opróżnia ich dane wejściowe; `dbt parse` nie wyłapuje błędnego wymiaru, `mf validate-configs` tak |
-| 7 | reguła `required_status_checks` w rulesecie: merge możliwy tylko przy zielonym statusie `dbt`; bypass właściciela ją omija |
-| 11–12 | właściciel omija PR, więc CI sprawdza jego zmianę już po wypchnięciu |
