@@ -1,14 +1,9 @@
 # dbt-bigquery
 
-## TODO
-
-- [ ] Seed i snapshot (w sandboxie snapshot przejdzie tylko pierwszy raz).
-- [ ] GitHub Actions z Workload Identity Federation: `ci.yml` dla PR i `pipeline.yml` dla `main`.
-- [ ] Ten sam przebieg w Airflow lokalnie w Dockerze.
-- [ ] Dokumentacja dbt na GitHub Pages.
-
 Projekt dbt (dbt 2.0, BigQuery) zbudowany na bazie projektu szkoleniowego i rozszerzony o własne dodatki.
 Źródło danych: `bigquery-public-data.thelook_ecommerce` (publiczny dataset BigQuery).
+
+Opisy kolumn, testy i lineage: [dbt Docs](https://pmackowka.github.io/dbt-bigquery/) (odświeżają się po zmianie w `models/`, [`dbt-docs.yml`](.github/workflows/dbt-docs.yml)).
 
 ## Struktura
 
