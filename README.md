@@ -37,7 +37,8 @@ Projekt dbt (dbt 2.0, BigQuery) zbudowany na bazie projektu szkoleniowego i rozs
 20. snapshots/            ✍️ SCD2 dla distribution_centers
 21. analyses/             ✍️ zapytania eksploracyjne (tylko dbt compile)
 22. docs/                 ✍️ opisy dla ludzi (warstwa semantyczna)
-23. .github/              ✍️ CODEOWNERS i ruleset gałęzi main
+23. .github/              ✍️ CODEOWNERS, ruleset gałęzi main i workflow ci.yml, pipeline.yml
+24. airflow/              ✍️ docker-compose.yaml (Airflow 3.4.0) i dags/pipeline.py; .env, logs/, config/ poza repo
 ```
 
 ## Lineage (DAG)
@@ -187,7 +188,22 @@ Tabele gold w dev wygasają po 1 h, więc testy `relationships` wymagają świe�
 
 **Przed commitem:** `dbt build -s <zmieniony_model>+`, a po zmianie w warstwie semantycznej także `mf validate-configs`.
 
-**Przebieg produkcyjny** (`--target prod`): `dbt deps`, `dbt source freshness`, `dbt build`; po awarii `dbt retry`.
+**Przebieg produkcyjny** (`--target prod`): `dbt deps`, `dbt source freshness`, `dbt build`; po awarii `dbt retry`. Te same kroki wykonuje `pipeline.yml` na GitHubie i DAG `pipeline` w Airflow lokalnie.
+
+## Airflow lokalnie
+
+DAG `airflow/dags/pipeline.py` robi to samo co `pipeline.yml`: `uv sync`, `dbt deps`, `dbt source freshness`, `dbt build` na `dw_prod`, codziennie o 01:41 (Europe/Warsaw). Repo jest zamontowane do kontenerów (nic nie jest kopiowane), a poświadczenia to ADC z `~/.config/gcloud-dbt-bigquery`, zamontowane tylko do odczytu.
+
+```bash
+cd airflow
+printf 'AIRFLOW_UID=%s\nFERNET_KEY=%s\n' "$(id -u)" "$(python3 -c 'import base64,os;print(base64.urlsafe_b64encode(os.urandom(32)).decode())')" > .env
+mkdir -p dags logs plugins config
+docker compose up airflow-init          # migracja bazy i użytkownik airflow/airflow
+docker compose up -d                    # UI: http://localhost:8081
+docker compose exec airflow-worker airflow dags test pipeline 2026-12-12   # cały DAG, build prawdziwy
+```
+
+Kontenery nie wstają same po restarcie Dockera (`restart: "no"`).
 
 ## Setup
 
@@ -284,3 +300,5 @@ Projekt powstał na kursie Udemy [2025 Mastering dbt (Data Build Tool) - From Be
 Własny kod i dokumentacja — [MIT](LICENSE). Fragmenty pochodzące z projektu kursu pozostają własnością autora kursu i podlegają warunkom Udemy; licencja MIT ich nie obejmuje.
 
 Makro `macros/macro_generate_base_model.sql` to zmodyfikowana kopia `generate_base_model` z [dbt-labs/dbt-codegen](https://github.com/dbt-labs/dbt-codegen) na licencji Apache-2.0; jej treść jest w [licenses/dbt-codegen-LICENSE.txt](licenses/dbt-codegen-LICENSE.txt), a zmiany opisuje nagłówek makra.
+
+Plik `airflow/docker-compose.yaml` to zmodyfikowana kopia [oficjalnego pliku Apache Airflow 3.4.0](https://airflow.apache.org/docs/apache-airflow/3.4.0/docker-compose.yaml) na licencji Apache-2.0 (nagłówek z licencją zostaje w pliku); zmiany: nazwa projektu, port 8081, brak przykładów, montowanie repo i ADC, `restart: "no"`.
