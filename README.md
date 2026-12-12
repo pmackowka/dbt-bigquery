@@ -192,7 +192,7 @@ Tabele gold w dev wygasają po 1 h, więc testy `relationships` wymagają świe�
 
 ## Airflow lokalnie
 
-DAG `airflow/dags/pipeline.py` robi to samo co `pipeline.yml`: `uv sync`, `dbt deps`, `dbt source freshness`, `dbt build` na `dw_prod`, codziennie o 01:41 (Europe/Warsaw). Repo jest zamontowane do kontenerów (nic nie jest kopiowane), a poświadczenia to ADC z `~/.config/gcloud-dbt-bigquery`, zamontowane tylko do odczytu.
+DAG `airflow/dags/pipeline.py` robi to samo co `pipeline.yml`: `uv sync`, `dbt deps`, `dbt source freshness`, `dbt build` na `dw_prod`, codziennie o 01:41 (Europe/Warsaw). Freshness jest tam sensorem: gdy źródło jest za stare, sprawdza ponownie co 30 min, do 6 h, i dopiero wtedy pada. `pipeline.yml` nie ma harmonogramu (tylko push na `main` i ręczne uruchomienie), bo Docker z Airflow nie będzie stale włączony. Repo jest zamontowane do kontenerów (nic nie jest kopiowane), a poświadczenia to ADC z `~/.config/gcloud-dbt-bigquery`, zamontowane tylko do odczytu.
 
 ```bash
 cd airflow

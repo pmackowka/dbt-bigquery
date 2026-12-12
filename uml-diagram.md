@@ -151,7 +151,7 @@ sequenceDiagram
     O->>REPO: git push origin main (bypass bramki)
     REPO->>GH: ci.yml i pipeline.yml (push na main)
     GH->>GH: uv sync --frozen, dbt deps
-    Note over GH: wersje z uv.lock i dbt_utils z packages.yml. DAG pipeline w Airflow robi te same 4 kroki z crona 01:41, jako zadania z kolejnością po sukcesie
+    Note over GH: wersje z uv.lock i dbt_utils z packages.yml. DAG pipeline w Airflow robi te same 4 kroki z crona 01:41, jako zadania z kolejnością po sukcesie, a freshness jest tam sensorem (ponawia co 30 min do 6 h)
     GH->>SRC: dbt source freshness
     Note over GH,SRC: źródło za stare to błąd, koniec przebiegu, dw_prod bez zmian
     GH->>BQ: dbt build (DBT_TARGET=prod) w dw_prod
