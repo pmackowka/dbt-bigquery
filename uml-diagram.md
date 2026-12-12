@@ -71,7 +71,7 @@ Tabele pokazują wybrane kolumny; pełna lista z typami jest w kontraktach w `mo
 
 # Diagram przepływu: targety dbt (dev, ci, prod)
 
-> **Działa.** Targety `dev`, `ci` i `prod` są w `profiles.yml`, a `ci.yml` i `pipeline.yml` uruchamiają się na GitHubie.
+> **Działa.** Targety `dev`, `ci` i `prod` są w `profiles.yml`, a `ci.yml` i `pipeline.yml` uruchamiają się na GitHubie. DAG `pipeline` w Airflow jest w testach: zadanie `uv_sync` przeszło.
 
 Target wybiera zmienna `DBT_TARGET` (domyślnie `dev`). Ten sam kod buduje się w trzech datasetach, a różni je to, kto uruchamia i po co.
 
@@ -86,15 +86,17 @@ flowchart LR
         c1["dbt build --empty<br/>mf validate-configs"] --> c2[("dw_ci: puste tabele")]
     end
     GATE{"Bramka rulesetu main:<br/>status dbt zielony<br/>i review właściciela"}
-    subgraph PROD["prod: po zmianie na main"]
+    subgraph PROD["prod: pipeline.yml albo DAG pipeline, te same 4 kroki"]
         direction TB
-        p1["dbt source freshness"] --> p2["dbt build"] --> p3[("dw_prod: tabele z danymi")]
+        p0["uv sync --frozen<br/>dbt deps"] --> p1["dbt source freshness"] --> p2["dbt build"] --> p3[("dw_prod: tabele z danymi")]
     end
+    CRON["Airflow lokalnie: cron 01:41<br/>(ADC zamiast WIF)"]
     STOP1["STOP: merge zablokowany"]
     STOP2["STOP: kolejne kroki i modele niżej się nie wykonują"]
     DEV -->|"push gałęzi i Pull Request"| CI
     CI --> GATE
-    GATE -->|"spełniona: merge"| PROD
+    GATE -->|"spełniona: merge, push na main"| PROD
+    CRON -->|"DAG pipeline"| PROD
     GATE -.->|"czerwony status albo brak review"| STOP1
     p1 -.->|"źródło za stare"| STOP2
     p2 -.->|"test pada"| STOP2
@@ -103,13 +105,13 @@ flowchart LR
     class STOP1,STOP2 stop
 ```
 
-Bramka to ruleset `main`: zatrzymuje PR-y collaboratora, a Twój push prosto na `main` ją omija (CI sprawdza go po wypchnięciu).
+Bramka to ruleset `main`: zatrzymuje PR-y collaboratora, a Twój push prosto na `main` ją omija (CI sprawdza go po wypchnięciu). Cztery kroki `prod` to zadania DAG-a (`uv_sync`, `dbt_deps`, `dbt_source_freshness`, `dbt_build`) i kroki jobu; różnią się wyzwalacz, uwierzytelnianie (WIF vs ADC) i kolejka (`concurrency` vs `max_active_runs`).
 
 | Target | Kiedy | Dane |
 |---|---|---|
 | `dev` | piszesz model | prawdziwe, Twoje |
 | `ci` | PR i push do `main` | zero wierszy (`--empty`) |
-| `prod` | zmiana na `main` | prawdziwe, po testach |
+| `prod` | zmiana na `main` albo cron w Airflow | prawdziwe, po testach |
 
 | Scenariusz | `dev` | `ci` | `prod` |
 |---|---|---|---|
@@ -148,6 +150,8 @@ sequenceDiagram
     C->>REPO: merge do main
     O->>REPO: git push origin main (bypass bramki)
     REPO->>GH: ci.yml i pipeline.yml (push na main)
+    GH->>GH: uv sync --frozen, dbt deps
+    Note over GH: wersje z uv.lock i dbt_utils z packages.yml. DAG pipeline w Airflow robi te same 4 kroki z crona 01:41, jako zadania z kolejnością po sukcesie
     GH->>SRC: dbt source freshness
     Note over GH,SRC: źródło za stare to błąd, koniec przebiegu, dw_prod bez zmian
     GH->>BQ: dbt build (DBT_TARGET=prod) w dw_prod
