@@ -32,7 +32,7 @@ Opisy kolumn, testy i lineage: [dbt Docs](https://pmackowka.github.io/dbt-bigque
 20. snapshots/            ✍️ SCD2 dla distribution_centers
 21. analyses/             ✍️ zapytania eksploracyjne (tylko dbt compile)
 22. docs/                 ✍️ opisy dla ludzi (warstwa semantyczna)
-23. .github/              ✍️ CODEOWNERS, ruleset gałęzi main i workflow ci.yml, pipeline.yml
+23. .github/              ✍️ CODEOWNERS, ruleset gałęzi main i workflow ci.yml, pipeline.yml, dbt-docs.yml
 24. airflow/              ✍️ docker-compose.yaml (Airflow 3.4.0) i dags/pipeline.py; .env, logs/, config/ poza repo
 ```
 
@@ -152,7 +152,7 @@ Bez dbt platform metryki istnieją tylko w repo i w terminalu, narzędzie BI ich
 - **Nie chroni przed złym zrozumieniem pytania:** LLM nadal może wybrać niewłaściwą metrykę albo filtr.
 - **Nie jest granicą bezpieczeństwa:** z równoległym połączeniem do BigQuery LLM ominie metryki; granicą są uprawnienia (IAM).
 
-## Targety: dev i prod
+## Targety: dev, ci i prod
 
 Target to zestaw ustawień połączenia z `profiles.yml`. Domyślny jest `dev`; zmienia go `--target` albo zmienna `DBT_TARGET` (tak robi CI).
 
@@ -162,12 +162,13 @@ dbt build --target prod                # prod - jawnie, dla jednej komendy
 DBT_TARGET=prod dbt build              # prod - przez zmienną środowiskową (CI)
 ```
 
-| | dev | prod |
-|---|---|---|
-| Dataset modeli | `dw_dev` | `dw_prod` |
-| Wygasanie tabel gold | po 1 h | domyślne sandboxa (60 dni) |
+| | dev | ci | prod |
+|---|---|---|---|
+| Dataset modeli | `dw_dev` | `dw_ci` | `dw_prod` |
+| Dane | prawdziwe | puste tabele (`--empty`) | prawdziwe |
+| Wygasanie tabel gold | po 1 h | domyślne sandboxa (60 dni) | domyślne sandboxa (60 dni) |
 
-Oba targety są w tym samym projekcie `dbt-bigquery-bq` i działają jako to samo konto `dbt-runner`, więc target rozdziela tylko dataset, nie uprawnienia. Realną granicą byłby osobny projekt GCP dla prod z osobnym kontem usługi - w projekcie do nauki świadomie pominięte.
+Wszystkie targety są w tym samym projekcie `dbt-bigquery-bq` i działają jako to samo konto `dbt-runner`, więc target rozdziela tylko dataset, nie uprawnienia. Realną granicą byłby osobny projekt GCP dla prod z osobnym kontem usługi - w projekcie do nauki świadomie pominięte.
 
 ## Kolejność pracy
 

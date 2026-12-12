@@ -55,6 +55,8 @@ tests/                                     — testy singular
 functions/                                 — UDF-y BigQuery budowane przez dbt
 macros/                                    — makra Jinja
 analyses/                                  — SQL eksploracyjny, tylko dbt compile
+airflow/                                   — docker-compose Airflow 3.4.0 i DAG pipeline (lokalnie)
+.github/                                   — workflow ci, pipeline, dbt-docs; ruleset i CODEOWNERS
 ```
 
 Nazwa projektu i profilu dbt: `dbt_bigquery_bq` — jak projekt GCP `dbt-bigquery-bq`, z podkreślnikami, bo dbt nie dopuszcza myślników. Samo `dbt_bigquery` odpada: koliduje z wewnętrznym pakietem makr adaptera dbt-bigquery, dbt parse rzuca wtedy hard error.
