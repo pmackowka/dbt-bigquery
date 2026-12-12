@@ -45,5 +45,8 @@ jobs:
       # mf czyta manifest semantyczny z target/, a validate-configs odpytuje tabele z dw_ci.
       - run: uv run dbt parse
 
+      # Ten sam obraz co w airflow/docker-compose.yaml; sam import pliku łapie błąd składni i zły graf, bez bazy i bez BigQuery.
+      - run: docker run --rm -v "$PWD/airflow/dags:/opt/airflow/dags:ro" apache/airflow:3.4.0 python /opt/airflow/dags/pipeline.py
+
       # Osobno przez uvx: dbt-metricflow w środowisku projektu podmieniłby dbt 2.0 na dbt-core 1.12.
       - run: uvx --from "dbt-metricflow[dbt-bigquery]==0.16.0" mf validate-configs
