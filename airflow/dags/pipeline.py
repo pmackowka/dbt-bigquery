@@ -1,8 +1,10 @@
 """Codzienny build dw_prod — odpowiednik .github/workflows/pipeline.yml."""
 
+import subprocess
+
 import pendulum
 from airflow.providers.standard.operators.bash import BashOperator
-from airflow.sdk import DAG, CronTriggerTimetable
+from airflow.sdk import DAG, CronTriggerTimetable, PokeReturnValue, task
 
 REPO = "/opt/dbt-bigquery"
 DBT = "uv run --frozen dbt"
@@ -31,12 +33,19 @@ with DAG(
         cwd=REPO,
     )
 
-    # źródło za stare = błąd, a zadanie niżej się nie wykona (dw_prod bez zmian)
-    dbt_source_freshness = BashOperator(
-        task_id="dbt_source_freshness",
-        bash_command=f"{DBT} source freshness --target prod {DBT_PATHS}",
-        cwd=REPO,
-    )
+    # sensor zamiast padania od razu: źródło za stare to "jeszcze nie gotowe", więc sprawdzamy co 30 min,
+    # do 6 h; dopiero po przekroczeniu limitu czasu zadanie pada i dbt_build się nie wykonuje (dw_prod bez zmian)
+    @task.sensor(poke_interval=30 * 60, timeout=6 * 60 * 60, mode="reschedule")
+    def dbt_source_freshness() -> PokeReturnValue:
+        result = subprocess.run(
+            f"{DBT} source freshness --target prod {DBT_PATHS}",
+            shell=True,
+            cwd=REPO,
+            capture_output=True,
+            text=True,
+        )
+        print(result.stdout, result.stderr)
+        return PokeReturnValue(is_done=result.returncode == 0)
 
     dbt_build = BashOperator(
         task_id="dbt_build",
@@ -44,4 +53,4 @@ with DAG(
         cwd=REPO,
     )
 
-    uv_sync >> dbt_deps >> dbt_source_freshness >> dbt_build
+    uv_sync >> dbt_deps >> dbt_source_freshness() >> dbt_build
