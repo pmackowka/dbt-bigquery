@@ -1,0 +1,349 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_dbt_bigquery" targetNamespace="https://github.com/pmackowka/dbt-bigquery">
+  <bpmn:collaboration id="Collab">
+    <bpmn:participant id="Pool_change" name="Zmiana w projekcie" processRef="P_change" />
+    <bpmn:participant id="Pool_prod" name="Przebieg produkcyjny" processRef="P_prod" />
+    <bpmn:participant id="Pool_docs" name="Dokumentacja" processRef="P_docs" />
+    <bpmn:participant id="Pool_reader" name="Czytelnik dokumentacji" />
+    <bpmn:participant id="Pool_report" name="Pytanie o metryki" processRef="P_report" />
+    <bpmn:messageFlow id="msg_prod" name="zmiana na main" sourceRef="c_throw" targetRef="p_push" />
+    <bpmn:messageFlow id="msg_docs" name="zmiana w modelach" sourceRef="c_throw" targetRef="d_push" />
+    <bpmn:messageFlow id="msg_site" name="strona dokumentacji" sourceRef="d_pub" targetRef="Pool_reader" />
+  </bpmn:collaboration>
+  <bpmn:process id="P_change" isExecutable="false">
+    <bpmn:startEvent id="c_start" name="Potrzebna zmiana">
+      <bpmn:outgoing>f_c_start_c_loop</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="c_loop">
+      <bpmn:incoming>f_c_start_c_loop</bpmn:incoming>
+      <bpmn:incoming>f_c_cigw_c_loop</bpmn:incoming>
+      <bpmn:incoming>f_c_apgw_c_loop</bpmn:incoming>
+      <bpmn:outgoing>f_c_loop_c_edit</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="c_edit" name="Zmień model i sprawdź na dw_dev">
+      <bpmn:incoming>f_c_loop_c_edit</bpmn:incoming>
+      <bpmn:outgoing>f_c_edit_c_who</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="da_edit_dev"><bpmn:targetRef>c_dev</bpmn:targetRef></bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="c_who" name="Kto zmienia?">
+      <bpmn:incoming>f_c_edit_c_who</bpmn:incoming>
+      <bpmn:outgoing>f_c_who_c_pr</bpmn:outgoing>
+      <bpmn:outgoing>f_c_who_c_push</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="c_pr" name="Otwórz Pull Request (collaborator)">
+      <bpmn:incoming>f_c_who_c_pr</bpmn:incoming>
+      <bpmn:outgoing>f_c_pr_c_ci</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="c_ci" name="Sprawdź na pustych tabelach (CI)">
+      <bpmn:incoming>f_c_pr_c_ci</bpmn:incoming>
+      <bpmn:outgoing>f_c_ci_c_cigw</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="da_ci_dwci"><bpmn:targetRef>c_dwci</bpmn:targetRef></bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="c_cigw" name="CI zielone?">
+      <bpmn:incoming>f_c_ci_c_cigw</bpmn:incoming>
+      <bpmn:outgoing>f_c_cigw_c_review</bpmn:outgoing>
+      <bpmn:outgoing>f_c_cigw_c_loop</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="c_review" name="Przejrzyj Pull Request (właściciel)">
+      <bpmn:incoming>f_c_cigw_c_review</bpmn:incoming>
+      <bpmn:outgoing>f_c_review_c_apgw</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="c_apgw" name="Zatwierdzone?">
+      <bpmn:incoming>f_c_review_c_apgw</bpmn:incoming>
+      <bpmn:outgoing>f_c_apgw_c_merge</bpmn:outgoing>
+      <bpmn:outgoing>f_c_apgw_c_loop</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="c_merge" name="Scal do main (collaborator)">
+      <bpmn:incoming>f_c_apgw_c_merge</bpmn:incoming>
+      <bpmn:outgoing>f_c_merge_c_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="c_push" name="Wypchnij prosto na main (właściciel)">
+      <bpmn:incoming>f_c_who_c_push</bpmn:incoming>
+      <bpmn:outgoing>f_c_push_c_join</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="c_join">
+      <bpmn:incoming>f_c_merge_c_join</bpmn:incoming>
+      <bpmn:incoming>f_c_push_c_join</bpmn:incoming>
+      <bpmn:outgoing>f_c_join_c_split</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:parallelGateway id="c_split">
+      <bpmn:incoming>f_c_join_c_split</bpmn:incoming>
+      <bpmn:outgoing>f_c_split_c_throw</bpmn:outgoing>
+      <bpmn:outgoing>f_c_split_c_cimain</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:intermediateThrowEvent id="c_throw" name="Zmiana na main">
+      <bpmn:incoming>f_c_split_c_throw</bpmn:incoming>
+      <bpmn:outgoing>f_c_throw_c_done</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="c_throw_def" />
+    </bpmn:intermediateThrowEvent>
+    <bpmn:endEvent id="c_done" name="Zmiana przekazana">
+      <bpmn:incoming>f_c_throw_c_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="c_cimain" name="Sprawdź main (CI)">
+      <bpmn:incoming>f_c_split_c_cimain</bpmn:incoming>
+      <bpmn:outgoing>f_c_cimain_c_ciend</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="c_ciend" name="Wynik CI na main">
+      <bpmn:incoming>f_c_cimain_c_ciend</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataStoreReference id="c_dev" name="dw_dev" />
+    <bpmn:dataStoreReference id="c_dwci" name="dw_ci (puste tabele)" />
+    <bpmn:sequenceFlow id="f_c_start_c_loop" sourceRef="c_start" targetRef="c_loop" />
+    <bpmn:sequenceFlow id="f_c_loop_c_edit" sourceRef="c_loop" targetRef="c_edit" />
+    <bpmn:sequenceFlow id="f_c_edit_c_who" sourceRef="c_edit" targetRef="c_who" />
+    <bpmn:sequenceFlow id="f_c_who_c_pr" name="collaborator" sourceRef="c_who" targetRef="c_pr" />
+    <bpmn:sequenceFlow id="f_c_who_c_push" name="właściciel" sourceRef="c_who" targetRef="c_push" />
+    <bpmn:sequenceFlow id="f_c_pr_c_ci" sourceRef="c_pr" targetRef="c_ci" />
+    <bpmn:sequenceFlow id="f_c_ci_c_cigw" sourceRef="c_ci" targetRef="c_cigw" />
+    <bpmn:sequenceFlow id="f_c_cigw_c_review" name="tak" sourceRef="c_cigw" targetRef="c_review" />
+    <bpmn:sequenceFlow id="f_c_cigw_c_loop" name="nie" sourceRef="c_cigw" targetRef="c_loop" />
+    <bpmn:sequenceFlow id="f_c_review_c_apgw" sourceRef="c_review" targetRef="c_apgw" />
+    <bpmn:sequenceFlow id="f_c_apgw_c_merge" name="tak" sourceRef="c_apgw" targetRef="c_merge" />
+    <bpmn:sequenceFlow id="f_c_apgw_c_loop" name="nie" sourceRef="c_apgw" targetRef="c_loop" />
+    <bpmn:sequenceFlow id="f_c_merge_c_join" sourceRef="c_merge" targetRef="c_join" />
+    <bpmn:sequenceFlow id="f_c_push_c_join" sourceRef="c_push" targetRef="c_join" />
+    <bpmn:sequenceFlow id="f_c_join_c_split" sourceRef="c_join" targetRef="c_split" />
+    <bpmn:sequenceFlow id="f_c_split_c_throw" sourceRef="c_split" targetRef="c_throw" />
+    <bpmn:sequenceFlow id="f_c_throw_c_done" sourceRef="c_throw" targetRef="c_done" />
+    <bpmn:sequenceFlow id="f_c_split_c_cimain" sourceRef="c_split" targetRef="c_cimain" />
+    <bpmn:sequenceFlow id="f_c_cimain_c_ciend" sourceRef="c_cimain" targetRef="c_ciend" />
+  </bpmn:process>
+  <bpmn:process id="P_prod" isExecutable="false">
+    <bpmn:startEvent id="p_push" name="Zmiana na main">
+      <bpmn:outgoing>f_p_push_p_in</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="p_push_def" />
+    </bpmn:startEvent>
+    <bpmn:startEvent id="p_cron" name="Codziennie 01:41 (Airflow)">
+      <bpmn:outgoing>f_p_cron_p_in</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="p_cron_def" />
+    </bpmn:startEvent>
+    <bpmn:startEvent id="p_manual" name="Ręczne uruchomienie">
+      <bpmn:outgoing>f_p_manual_p_in</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="p_in">
+      <bpmn:incoming>f_p_push_p_in</bpmn:incoming>
+      <bpmn:incoming>f_p_cron_p_in</bpmn:incoming>
+      <bpmn:incoming>f_p_manual_p_in</bpmn:incoming>
+      <bpmn:outgoing>f_p_in_p_prep</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="p_prep" name="Przygotuj środowisko i pakiety">
+      <bpmn:incoming>f_p_in_p_prep</bpmn:incoming>
+      <bpmn:outgoing>f_p_prep_p_again</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="p_again">
+      <bpmn:incoming>f_p_prep_p_again</bpmn:incoming>
+      <bpmn:incoming>f_p_wait_p_again</bpmn:incoming>
+      <bpmn:outgoing>f_p_again_p_fresh</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="p_fresh" name="Sprawdź świeżość źródła">
+      <bpmn:incoming>f_p_again_p_fresh</bpmn:incoming>
+      <bpmn:outgoing>f_p_fresh_p_isfresh</bpmn:outgoing>
+      <bpmn:property id="da_fresh_src_prop" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="da_fresh_src"><bpmn:sourceRef>p_src</bpmn:sourceRef><bpmn:targetRef>da_fresh_src_prop</bpmn:targetRef></bpmn:dataInputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="p_isfresh" name="Źródło świeże (do 48 h)?">
+      <bpmn:incoming>f_p_fresh_p_isfresh</bpmn:incoming>
+      <bpmn:outgoing>f_p_isfresh_p_build</bpmn:outgoing>
+      <bpmn:outgoing>f_p_isfresh_p_retry</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="p_build" name="Zbuduj i przetestuj modele">
+      <bpmn:incoming>f_p_isfresh_p_build</bpmn:incoming>
+      <bpmn:outgoing>f_p_build_p_ok</bpmn:outgoing>
+      <bpmn:dataOutputAssociation id="da_build_prod"><bpmn:targetRef>p_dwprod</bpmn:targetRef></bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="p_ok" name="Testy error przeszły?">
+      <bpmn:incoming>f_p_build_p_ok</bpmn:incoming>
+      <bpmn:outgoing>f_p_ok_p_end</bpmn:outgoing>
+      <bpmn:outgoing>f_p_ok_p_fail</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="p_end" name="dw_prod aktualne">
+      <bpmn:incoming>f_p_ok_p_end</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="p_fail" name="Błąd, modele zależne pominięte">
+      <bpmn:incoming>f_p_ok_p_fail</bpmn:incoming>
+      <bpmn:errorEventDefinition id="p_fail_def" />
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="p_retry" name="Airflow i limit 6 h nie minął?">
+      <bpmn:incoming>f_p_isfresh_p_retry</bpmn:incoming>
+      <bpmn:outgoing>f_p_retry_p_wait</bpmn:outgoing>
+      <bpmn:outgoing>f_p_retry_p_stop</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateCatchEvent id="p_wait" name="30 minut">
+      <bpmn:incoming>f_p_retry_p_wait</bpmn:incoming>
+      <bpmn:outgoing>f_p_wait_p_again</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="p_wait_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="p_stop" name="Przerwane, dw_prod bez zmian">
+      <bpmn:incoming>f_p_retry_p_stop</bpmn:incoming>
+      <bpmn:errorEventDefinition id="p_stop_def" />
+    </bpmn:endEvent>
+    <bpmn:dataStoreReference id="p_src" name="Źródło: thelook" />
+    <bpmn:dataStoreReference id="p_dwprod" name="dw_prod" />
+    <bpmn:sequenceFlow id="f_p_push_p_in" sourceRef="p_push" targetRef="p_in" />
+    <bpmn:sequenceFlow id="f_p_cron_p_in" sourceRef="p_cron" targetRef="p_in" />
+    <bpmn:sequenceFlow id="f_p_manual_p_in" sourceRef="p_manual" targetRef="p_in" />
+    <bpmn:sequenceFlow id="f_p_in_p_prep" sourceRef="p_in" targetRef="p_prep" />
+    <bpmn:sequenceFlow id="f_p_prep_p_again" sourceRef="p_prep" targetRef="p_again" />
+    <bpmn:sequenceFlow id="f_p_again_p_fresh" sourceRef="p_again" targetRef="p_fresh" />
+    <bpmn:sequenceFlow id="f_p_fresh_p_isfresh" sourceRef="p_fresh" targetRef="p_isfresh" />
+    <bpmn:sequenceFlow id="f_p_isfresh_p_build" name="tak" sourceRef="p_isfresh" targetRef="p_build" />
+    <bpmn:sequenceFlow id="f_p_isfresh_p_retry" name="nie" sourceRef="p_isfresh" targetRef="p_retry" />
+    <bpmn:sequenceFlow id="f_p_build_p_ok" sourceRef="p_build" targetRef="p_ok" />
+    <bpmn:sequenceFlow id="f_p_ok_p_end" name="tak" sourceRef="p_ok" targetRef="p_end" />
+    <bpmn:sequenceFlow id="f_p_ok_p_fail" name="nie" sourceRef="p_ok" targetRef="p_fail" />
+    <bpmn:sequenceFlow id="f_p_retry_p_wait" name="tak" sourceRef="p_retry" targetRef="p_wait" />
+    <bpmn:sequenceFlow id="f_p_retry_p_stop" name="nie" sourceRef="p_retry" targetRef="p_stop" />
+    <bpmn:sequenceFlow id="f_p_wait_p_again" sourceRef="p_wait" targetRef="p_again" />
+  </bpmn:process>
+  <bpmn:process id="P_docs" isExecutable="false">
+    <bpmn:startEvent id="d_push" name="Zmiana w modelach na main">
+      <bpmn:outgoing>f_d_push_d_in</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="d_push_def" />
+    </bpmn:startEvent>
+    <bpmn:startEvent id="d_manual" name="Ręczne uruchomienie dokumentacji">
+      <bpmn:outgoing>f_d_manual_d_in</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="d_in">
+      <bpmn:incoming>f_d_push_d_in</bpmn:incoming>
+      <bpmn:incoming>f_d_manual_d_in</bpmn:incoming>
+      <bpmn:outgoing>f_d_in_d_gen</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="d_gen" name="Wygeneruj dokumentację (dbt docs)">
+      <bpmn:incoming>f_d_in_d_gen</bpmn:incoming>
+      <bpmn:outgoing>f_d_gen_d_pub</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="d_pub" name="Opublikuj na GitHub Pages">
+      <bpmn:incoming>f_d_gen_d_pub</bpmn:incoming>
+      <bpmn:outgoing>f_d_pub_d_end</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="d_end" name="Dokumentacja opublikowana">
+      <bpmn:incoming>f_d_pub_d_end</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="f_d_push_d_in" sourceRef="d_push" targetRef="d_in" />
+    <bpmn:sequenceFlow id="f_d_manual_d_in" sourceRef="d_manual" targetRef="d_in" />
+    <bpmn:sequenceFlow id="f_d_in_d_gen" sourceRef="d_in" targetRef="d_gen" />
+    <bpmn:sequenceFlow id="f_d_gen_d_pub" sourceRef="d_gen" targetRef="d_pub" />
+    <bpmn:sequenceFlow id="f_d_pub_d_end" sourceRef="d_pub" targetRef="d_end" />
+  </bpmn:process>
+  <bpmn:process id="P_report" isExecutable="false">
+    <bpmn:startEvent id="r_start" name="Potrzebne wyniki">
+      <bpmn:outgoing>f_r_start_r_query</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="r_query" name="Odpytaj metryki na prod (mf query)">
+      <bpmn:incoming>f_r_start_r_query</bpmn:incoming>
+      <bpmn:outgoing>f_r_query_r_end</bpmn:outgoing>
+      <bpmn:property id="da_query_prod_prop" name="__targetRef_placeholder" />
+      <bpmn:dataInputAssociation id="da_query_prod"><bpmn:sourceRef>r_dwprod</bpmn:sourceRef><bpmn:targetRef>da_query_prod_prop</bpmn:targetRef></bpmn:dataInputAssociation>
+    </bpmn:userTask>
+    <bpmn:endEvent id="r_end" name="Wyniki odczytane">
+      <bpmn:incoming>f_r_query_r_end</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataStoreReference id="r_dwprod" name="dw_prod" />
+    <bpmn:sequenceFlow id="f_r_start_r_query" sourceRef="r_start" targetRef="r_query" />
+    <bpmn:sequenceFlow id="f_r_query_r_end" sourceRef="r_query" targetRef="r_end" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram">
+    <bpmndi:BPMNPlane id="Plane" bpmnElement="Collab">
+      <bpmndi:BPMNShape id="Pool_change_di" bpmnElement="Pool_change" isHorizontal="true"><dc:Bounds x="160" y="0" width="2100" height="440" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_prod_di" bpmnElement="Pool_prod" isHorizontal="true"><dc:Bounds x="160" y="500" width="2100" height="390" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_docs_di" bpmnElement="Pool_docs" isHorizontal="true"><dc:Bounds x="160" y="950" width="2100" height="260" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_reader_di" bpmnElement="Pool_reader" isHorizontal="true"><dc:Bounds x="160" y="1270" width="2100" height="60" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_report_di" bpmnElement="Pool_report" isHorizontal="true"><dc:Bounds x="160" y="1390" width="2100" height="230" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_start_di" bpmnElement="c_start"><dc:Bounds x="307" y="82" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="207" y="93" width="94" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_loop_di" bpmnElement="c_loop" isMarkerVisible="true"><dc:Bounds x="300" y="195" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_edit_di" bpmnElement="c_edit"><dc:Bounds x="390" y="180" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_who_di" bpmnElement="c_who" isMarkerVisible="true"><dc:Bounds x="580" y="195" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="543" y="249" width="124" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_pr_di" bpmnElement="c_pr"><dc:Bounds x="680" y="180" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_ci_di" bpmnElement="c_ci"><dc:Bounds x="870" y="180" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_cigw_di" bpmnElement="c_cigw" isMarkerVisible="true"><dc:Bounds x="1060" y="195" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1023" y="177" width="124" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_review_di" bpmnElement="c_review"><dc:Bounds x="1160" y="180" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_apgw_di" bpmnElement="c_apgw" isMarkerVisible="true"><dc:Bounds x="1350" y="195" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1313" y="177" width="124" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_merge_di" bpmnElement="c_merge"><dc:Bounds x="1450" y="180" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_push_di" bpmnElement="c_push"><dc:Bounds x="1160" y="30" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_join_di" bpmnElement="c_join" isMarkerVisible="true"><dc:Bounds x="1650" y="195" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_split_di" bpmnElement="c_split"><dc:Bounds x="1735" y="195" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_throw_di" bpmnElement="c_throw"><dc:Bounds x="1842" y="202" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1798" y="184" width="124" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_done_di" bpmnElement="c_done"><dc:Bounds x="1952" y="202" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1908" y="242" width="124" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_cimain_di" bpmnElement="c_cimain"><dc:Bounds x="1810" y="50" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_ciend_di" bpmnElement="c_ciend"><dc:Bounds x="2002" y="72" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1958" y="112" width="124" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p_push_di" bpmnElement="p_push"><dc:Bounds x="232" y="542" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="188" y="582" width="124" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p_cron_di" bpmnElement="p_cron"><dc:Bounds x="232" y="642" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="188" y="682" width="124" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p_manual_di" bpmnElement="p_manual"><dc:Bounds x="232" y="742" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="188" y="782" width="124" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p_in_di" bpmnElement="p_in" isMarkerVisible="true"><dc:Bounds x="355" y="635" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p_prep_di" bpmnElement="p_prep"><dc:Bounds x="440" y="620" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p_again_di" bpmnElement="p_again" isMarkerVisible="true"><dc:Bounds x="630" y="635" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p_fresh_di" bpmnElement="p_fresh"><dc:Bounds x="720" y="620" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p_isfresh_di" bpmnElement="p_isfresh" isMarkerVisible="true"><dc:Bounds x="920" y="635" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="953" y="603" width="90" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p_build_di" bpmnElement="p_build"><dc:Bounds x="1220" y="620" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p_ok_di" bpmnElement="p_ok" isMarkerVisible="true"><dc:Bounds x="1415" y="635" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1378" y="617" width="124" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p_end_di" bpmnElement="p_end"><dc:Bounds x="1562" y="642" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1518" y="682" width="124" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p_fail_di" bpmnElement="p_fail"><dc:Bounds x="1562" y="742" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1518" y="782" width="124" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p_retry_di" bpmnElement="p_retry" isMarkerVisible="true"><dc:Bounds x="920" y="755" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="959" y="801" width="90" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p_wait_di" bpmnElement="p_wait"><dc:Bounds x="782" y="762" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="738" y="802" width="124" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p_stop_di" bpmnElement="p_stop"><dc:Bounds x="1112" y="762" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1068" y="802" width="124" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="d_push_di" bpmnElement="d_push"><dc:Bounds x="232" y="1002" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="188" y="1042" width="124" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="d_manual_di" bpmnElement="d_manual"><dc:Bounds x="232" y="1112" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="188" y="1152" width="124" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="d_in_di" bpmnElement="d_in" isMarkerVisible="true"><dc:Bounds x="355" y="1045" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="d_gen_di" bpmnElement="d_gen"><dc:Bounds x="450" y="1030" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="d_pub_di" bpmnElement="d_pub"><dc:Bounds x="640" y="1030" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="d_end_di" bpmnElement="d_end"><dc:Bounds x="852" y="1052" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="808" y="1092" width="124" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="r_start_di" bpmnElement="r_start"><dc:Bounds x="232" y="1522" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="188" y="1562" width="124" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="r_query_di" bpmnElement="r_query"><dc:Bounds x="380" y="1500" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="r_end_di" bpmnElement="r_end"><dc:Bounds x="632" y="1522" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="588" y="1562" width="124" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_dev_di" bpmnElement="c_dev"><dc:Bounds x="435" y="45" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="493" y="50" width="90" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_dwci_di" bpmnElement="c_dwci"><dc:Bounds x="915" y="75" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="973" y="86" width="90" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p_src_di" bpmnElement="p_src"><dc:Bounds x="765" y="525" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="823" y="530" width="90" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="p_dwprod_di" bpmnElement="p_dwprod"><dc:Bounds x="1265" y="525" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1323" y="530" width="90" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="r_dwprod_di" bpmnElement="r_dwprod"><dc:Bounds x="425" y="1405" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="483" y="1410" width="90" height="28" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f_c_start_c_loop_di" bpmnElement="f_c_start_c_loop"><di:waypoint x="325" y="118" /><di:waypoint x="325" y="195" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_c_loop_c_edit_di" bpmnElement="f_c_loop_c_edit"><di:waypoint x="350" y="220" /><di:waypoint x="390" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_c_edit_c_who_di" bpmnElement="f_c_edit_c_who"><di:waypoint x="530" y="220" /><di:waypoint x="580" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_c_who_c_pr_di" bpmnElement="f_c_who_c_pr"><di:waypoint x="630" y="220" /><di:waypoint x="680" y="220" /><bpmndi:BPMNLabel><dc:Bounds x="606" y="190" width="80" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_c_who_c_push_di" bpmnElement="f_c_who_c_push"><di:waypoint x="605" y="195" /><di:waypoint x="605" y="140" /><di:waypoint x="1140" y="140" /><di:waypoint x="1140" y="70" /><di:waypoint x="1160" y="70" /><bpmndi:BPMNLabel><dc:Bounds x="612" y="160" width="60" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_c_pr_c_ci_di" bpmnElement="f_c_pr_c_ci"><di:waypoint x="820" y="220" /><di:waypoint x="870" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_c_ci_c_cigw_di" bpmnElement="f_c_ci_c_cigw"><di:waypoint x="1010" y="220" /><di:waypoint x="1060" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_c_cigw_c_review_di" bpmnElement="f_c_cigw_c_review"><di:waypoint x="1110" y="220" /><di:waypoint x="1160" y="220" /><bpmndi:BPMNLabel><dc:Bounds x="1122" y="202" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_c_cigw_c_loop_di" bpmnElement="f_c_cigw_c_loop"><di:waypoint x="1085" y="245" /><di:waypoint x="1085" y="330" /><di:waypoint x="325" y="330" /><di:waypoint x="325" y="245" /><bpmndi:BPMNLabel><dc:Bounds x="1092" y="270" width="22" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_c_review_c_apgw_di" bpmnElement="f_c_review_c_apgw"><di:waypoint x="1300" y="220" /><di:waypoint x="1350" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_c_apgw_c_merge_di" bpmnElement="f_c_apgw_c_merge"><di:waypoint x="1400" y="220" /><di:waypoint x="1450" y="220" /><bpmndi:BPMNLabel><dc:Bounds x="1412" y="202" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_c_apgw_c_loop_di" bpmnElement="f_c_apgw_c_loop"><di:waypoint x="1375" y="245" /><di:waypoint x="1375" y="390" /><di:waypoint x="265" y="390" /><di:waypoint x="265" y="220" /><di:waypoint x="300" y="220" /><bpmndi:BPMNLabel><dc:Bounds x="1382" y="270" width="22" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_c_merge_c_join_di" bpmnElement="f_c_merge_c_join"><di:waypoint x="1590" y="220" /><di:waypoint x="1650" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_c_push_c_join_di" bpmnElement="f_c_push_c_join"><di:waypoint x="1300" y="70" /><di:waypoint x="1675" y="70" /><di:waypoint x="1675" y="195" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_c_join_c_split_di" bpmnElement="f_c_join_c_split"><di:waypoint x="1700" y="220" /><di:waypoint x="1735" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_c_split_c_throw_di" bpmnElement="f_c_split_c_throw"><di:waypoint x="1785" y="220" /><di:waypoint x="1842" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_c_throw_c_done_di" bpmnElement="f_c_throw_c_done"><di:waypoint x="1878" y="220" /><di:waypoint x="1952" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_c_split_c_cimain_di" bpmnElement="f_c_split_c_cimain"><di:waypoint x="1760" y="195" /><di:waypoint x="1760" y="90" /><di:waypoint x="1810" y="90" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_c_cimain_c_ciend_di" bpmnElement="f_c_cimain_c_ciend"><di:waypoint x="1950" y="90" /><di:waypoint x="2002" y="90" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_p_push_p_in_di" bpmnElement="f_p_push_p_in"><di:waypoint x="268" y="560" /><di:waypoint x="380" y="560" /><di:waypoint x="380" y="635" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_p_cron_p_in_di" bpmnElement="f_p_cron_p_in"><di:waypoint x="268" y="660" /><di:waypoint x="355" y="660" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_p_manual_p_in_di" bpmnElement="f_p_manual_p_in"><di:waypoint x="268" y="760" /><di:waypoint x="380" y="760" /><di:waypoint x="380" y="685" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_p_in_p_prep_di" bpmnElement="f_p_in_p_prep"><di:waypoint x="405" y="660" /><di:waypoint x="440" y="660" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_p_prep_p_again_di" bpmnElement="f_p_prep_p_again"><di:waypoint x="580" y="660" /><di:waypoint x="630" y="660" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_p_again_p_fresh_di" bpmnElement="f_p_again_p_fresh"><di:waypoint x="680" y="660" /><di:waypoint x="720" y="660" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_p_fresh_p_isfresh_di" bpmnElement="f_p_fresh_p_isfresh"><di:waypoint x="860" y="660" /><di:waypoint x="920" y="660" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_p_isfresh_p_build_di" bpmnElement="f_p_isfresh_p_build"><di:waypoint x="970" y="660" /><di:waypoint x="1220" y="660" /><bpmndi:BPMNLabel><dc:Bounds x="982" y="642" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_p_isfresh_p_retry_di" bpmnElement="f_p_isfresh_p_retry"><di:waypoint x="945" y="685" /><di:waypoint x="945" y="755" /><bpmndi:BPMNLabel><dc:Bounds x="952" y="710" width="22" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_p_build_p_ok_di" bpmnElement="f_p_build_p_ok"><di:waypoint x="1360" y="660" /><di:waypoint x="1415" y="660" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_p_ok_p_end_di" bpmnElement="f_p_ok_p_end"><di:waypoint x="1465" y="660" /><di:waypoint x="1562" y="660" /><bpmndi:BPMNLabel><dc:Bounds x="1482" y="642" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_p_ok_p_fail_di" bpmnElement="f_p_ok_p_fail"><di:waypoint x="1440" y="685" /><di:waypoint x="1440" y="760" /><di:waypoint x="1562" y="760" /><bpmndi:BPMNLabel><dc:Bounds x="1447" y="710" width="22" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_p_retry_p_wait_di" bpmnElement="f_p_retry_p_wait"><di:waypoint x="920" y="780" /><di:waypoint x="818" y="780" /><bpmndi:BPMNLabel><dc:Bounds x="890" y="762" width="20" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_p_retry_p_stop_di" bpmnElement="f_p_retry_p_stop"><di:waypoint x="970" y="780" /><di:waypoint x="1112" y="780" /><bpmndi:BPMNLabel><dc:Bounds x="990" y="762" width="22" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_p_wait_p_again_di" bpmnElement="f_p_wait_p_again"><di:waypoint x="782" y="780" /><di:waypoint x="655" y="780" /><di:waypoint x="655" y="685" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_d_push_d_in_di" bpmnElement="f_d_push_d_in"><di:waypoint x="268" y="1020" /><di:waypoint x="380" y="1020" /><di:waypoint x="380" y="1045" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_d_manual_d_in_di" bpmnElement="f_d_manual_d_in"><di:waypoint x="268" y="1130" /><di:waypoint x="380" y="1130" /><di:waypoint x="380" y="1095" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_d_in_d_gen_di" bpmnElement="f_d_in_d_gen"><di:waypoint x="405" y="1070" /><di:waypoint x="450" y="1070" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_d_gen_d_pub_di" bpmnElement="f_d_gen_d_pub"><di:waypoint x="590" y="1070" /><di:waypoint x="640" y="1070" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_d_pub_d_end_di" bpmnElement="f_d_pub_d_end"><di:waypoint x="780" y="1070" /><di:waypoint x="852" y="1070" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_r_start_r_query_di" bpmnElement="f_r_start_r_query"><di:waypoint x="268" y="1540" /><di:waypoint x="380" y="1540" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f_r_query_r_end_di" bpmnElement="f_r_query_r_end"><di:waypoint x="520" y="1540" /><di:waypoint x="632" y="1540" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="da_edit_dev_di" bpmnElement="da_edit_dev"><di:waypoint x="460" y="180" /><di:waypoint x="460" y="95" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="da_ci_dwci_di" bpmnElement="da_ci_dwci"><di:waypoint x="940" y="180" /><di:waypoint x="940" y="125" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="da_fresh_src_di" bpmnElement="da_fresh_src"><di:waypoint x="790" y="575" /><di:waypoint x="790" y="620" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="da_build_prod_di" bpmnElement="da_build_prod"><di:waypoint x="1290" y="620" /><di:waypoint x="1290" y="575" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="da_query_prod_di" bpmnElement="da_query_prod"><di:waypoint x="450" y="1455" /><di:waypoint x="450" y="1500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="msg_prod_di" bpmnElement="msg_prod"><di:waypoint x="1860" y="238" /><di:waypoint x="1860" y="470" /><di:waypoint x="250" y="470" /><di:waypoint x="250" y="542" /><bpmndi:BPMNLabel><dc:Bounds x="1640" y="452" width="90" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="msg_docs_di" bpmnElement="msg_docs"><di:waypoint x="1872" y="232" /><di:waypoint x="1872" y="270" /><di:waypoint x="1915" y="270" /><di:waypoint x="1915" y="920" /><di:waypoint x="250" y="920" /><di:waypoint x="250" y="1002" /><bpmndi:BPMNLabel><dc:Bounds x="1640" y="902" width="110" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="msg_site_di" bpmnElement="msg_site"><di:waypoint x="710" y="1110" /><di:waypoint x="710" y="1270" /><bpmndi:BPMNLabel><dc:Bounds x="718" y="1232" width="110" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

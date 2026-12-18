@@ -5,6 +5,8 @@ Projekt dbt (dbt 2.0, BigQuery) zbudowany na bazie projektu szkoleniowego i rozs
 
 Opisy kolumn, testy i lineage: [dbt Docs](https://pmackowka.github.io/dbt-bigquery/) (odświeżają się po zmianie w `models/`, [`dbt-docs.yml`](.github/workflows/dbt-docs.yml)).
 
+Diagramy: [`uml-diagram.md`](uml-diagram.md) (sekwencja UML), [`bpmn-diagram.svg`](bpmn-diagram.svg) (proces, BPMN 2.0; źródło do otwarcia w [demo.bpmn.io](https://demo.bpmn.io): [`bpmn-diagram.bpmn`](bpmn-diagram.bpmn)), schematy poglądowe na dole: [lineage](#lineage-dag) i [targety dev, ci, prod](#schemat-poglądowy-targety-dbt-dev-ci-prod).
+
 ## Struktura
 
 ✍️ = plik piszesz ręcznie · ⚙️ = powstaje sam po komendzie (w nawiasie której) · numer = kolejność tworzenia
@@ -36,78 +38,6 @@ Opisy kolumn, testy i lineage: [dbt Docs](https://pmackowka.github.io/dbt-bigque
 24. airflow/              ✍️ docker-compose.yaml (Airflow 3.4.0) i dags/pipeline.py; .env, logs/, config/ poza repo
 ```
 
-## Lineage (DAG)
-
-Co z czym łączy się przez `source()` i `ref()`, wg `target/manifest.json`. W nawiasie materializacja.
-
-```mermaid
-%%{init: {"flowchart": {"htmlLabels": false, "padding": 16}}}%%
-flowchart LR
-    subgraph src["Źródła: bigquery-public-data.thelook_ecommerce"]
-        s_orders[(orders)]
-        s_items[(order_items)]
-        s_products[(products)]
-        s_users[(users)]
-        s_events[(events)]
-        s_dc[(distribution_centers)]
-    end
-
-    subgraph stg["Staging (widoki)"]
-        orders[stg_ecommerce__orders]
-        items[stg_ecommerce__order_items]
-        products[stg_ecommerce__products]
-        users[stg_ecommerce__users]
-        events[stg_ecommerce__events]
-    end
-
-    subgraph int["Intermediate"]
-        first_order["int_ecommerce__first_order_created<br/>(ephemeral)"]
-        oip["int_ecommerce__order_items_products<br/>(view)"]
-    end
-
-    subgraph mart["Marts (tabele z kontraktem)"]
-        fct_orders[fct_orders]
-        fct_items[fct_order_items]
-        dim_customers[dim_customers]
-        dim_products[dim_products]
-        dim_date[dim_date]
-    end
-
-    udf{{"UDF get_brand_name"}}
-    snapshot["snapshot__distribution_centers<br/>(SCD2)"]
-    seed[seed_distribution_centers_new]
-
-    s_orders --> orders
-    s_items --> items
-    s_products --> products
-    s_users --> users
-    s_events --> events
-    s_dc --> snapshot
-    udf -.-> events
-
-    orders --> first_order
-    items --> oip
-    products --> oip
-
-    oip --> fct_items
-    oip --> fct_orders
-    orders --> fct_items
-    orders --> fct_orders
-    first_order --> fct_orders
-    first_order --> dim_customers
-    users --> dim_customers
-    products --> dim_products
-
-    classDef deadEnd stroke-dasharray: 5 5
-    class events,snapshot,seed deadEnd
-```
-
-Przerywana ramka: obiekt się buduje, ale żaden model go nie czyta. `dim_date` nie ma przodków, bo generuje kalendarz w SQL; fakty łączą się z nim po `order_date`.
-
-Podgląd gałęzi z terminala: `uv run --env-file .env dbt ls -s +fct_orders` (przodkowie) albo `-s stg_ecommerce__orders+` (wszystko, co zależy od modelu).
-
-Diagramy UML (model gold, przebieg w GitHub Actions, ochrona `main`) → [uml-diagram.md](uml-diagram.md).
-
 ## Warstwa gold (model Kimballa)
 
 | Model | Jeden wiersz | Klucz |
@@ -122,6 +52,77 @@ Diagramy UML (model gold, przebieg w GitHub Actions, ochrona `main`) → [uml-di
 - **Kontrakty** na wszystkich modelach, `access: public`, grupa `sales`.
 - **Kwoty** to `NUMERIC` zaokrąglony raz, w intermediate; test `test_order_facts_reconcile` pilnuje, żeby oba fakty sumowały się do tego samego.
 - **Czas:** UTC oraz kolumny `_local` i `order_date` w `Europe/Warsaw`.
+
+### Diagram klas UML
+
+Gwiazda Kimballa na kluczach naturalnych ze źródła. Krotność `*` do `1`: wiele wierszy faktu wskazuje jeden wiersz wymiaru.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class fct_order_items {
+        <<fakt>>
+        order_item_id PK
+        order_id FK
+        user_id FK
+        product_id FK
+        order_date FK
+        order_status
+        item_sale_price
+        product_cost
+        item_profit
+        item_discount
+    }
+    class fct_orders {
+        <<fakt>>
+        order_id PK
+        user_id FK
+        order_date FK
+        order_status
+        num_items_ordered
+        days_since_first_order
+        total_sale_price
+        total_profit
+    }
+    class dim_customers {
+        <<wymiar>>
+        user_id PK
+        gender
+        country
+        city
+        traffic_source
+        first_order_created_at
+    }
+    class dim_products {
+        <<wymiar>>
+        product_id PK
+        product_name
+        category
+        brand
+        department
+        cost
+        retail_price
+    }
+    class dim_date {
+        <<wymiar>>
+        date_day PK
+        year
+        month
+        iso_week
+        iso_year
+        is_weekend
+    }
+
+    fct_order_items "*" --> "1" fct_orders : order_id
+    fct_order_items "*" --> "1" dim_customers : user_id
+    fct_order_items "*" --> "1" dim_products : product_id
+    fct_order_items "*" --> "1" dim_date : order_date
+    fct_orders "*" --> "1" dim_customers : user_id
+    fct_orders "*" --> "1" dim_date : order_date
+```
+
+Tabele pokazują wybrane kolumny; pełna lista z typami jest w kontraktach w `models/marts/_marts__models.yml`.
 
 ## Warstwa semantyczna (MetricFlow)
 
@@ -298,3 +299,122 @@ Własny kod i dokumentacja — [MIT](LICENSE). Fragmenty pochodzące z projektu 
 Makro `macros/macro_generate_base_model.sql` to zmodyfikowana kopia `generate_base_model` z [dbt-labs/dbt-codegen](https://github.com/dbt-labs/dbt-codegen) na licencji Apache-2.0; jej treść jest w [licenses/dbt-codegen-LICENSE.txt](licenses/dbt-codegen-LICENSE.txt), a zmiany opisuje nagłówek makra.
 
 Plik `airflow/docker-compose.yaml` to zmodyfikowana kopia [oficjalnego pliku Apache Airflow 3.4.0](https://airflow.apache.org/docs/apache-airflow/3.4.0/docker-compose.yaml) na licencji Apache-2.0 (nagłówek z licencją zostaje w pliku); zmiany: nazwa projektu, port 8081, brak przykładów, montowanie repo i ADC, `restart: "no"`.
+
+## Lineage (DAG)
+
+Co z czym łączy się przez `source()` i `ref()`, wg `target/manifest.json`. W nawiasie materializacja.
+
+```mermaid
+%%{init: {"flowchart": {"htmlLabels": false, "padding": 16}}}%%
+flowchart LR
+    subgraph src["Źródła: bigquery-public-data.thelook_ecommerce"]
+        s_orders[(orders)]
+        s_items[(order_items)]
+        s_products[(products)]
+        s_users[(users)]
+        s_events[(events)]
+        s_dc[(distribution_centers)]
+    end
+
+    subgraph stg["Staging (widoki)"]
+        orders[stg_ecommerce__orders]
+        items[stg_ecommerce__order_items]
+        products[stg_ecommerce__products]
+        users[stg_ecommerce__users]
+        events[stg_ecommerce__events]
+    end
+
+    subgraph int["Intermediate"]
+        first_order["int_ecommerce__first_order_created<br/>(ephemeral)"]
+        oip["int_ecommerce__order_items_products<br/>(view)"]
+    end
+
+    subgraph mart["Marts (tabele z kontraktem)"]
+        fct_orders[fct_orders]
+        fct_items[fct_order_items]
+        dim_customers[dim_customers]
+        dim_products[dim_products]
+        dim_date[dim_date]
+    end
+
+    udf{{"UDF get_brand_name"}}
+    snapshot["snapshot__distribution_centers<br/>(SCD2)"]
+    seed[seed_distribution_centers_new]
+
+    s_orders --> orders
+    s_items --> items
+    s_products --> products
+    s_users --> users
+    s_events --> events
+    s_dc --> snapshot
+    udf -.-> events
+
+    orders --> first_order
+    items --> oip
+    products --> oip
+
+    oip --> fct_items
+    oip --> fct_orders
+    orders --> fct_items
+    orders --> fct_orders
+    first_order --> fct_orders
+    first_order --> dim_customers
+    users --> dim_customers
+    products --> dim_products
+
+    classDef deadEnd stroke-dasharray: 5 5
+    class events,snapshot,seed deadEnd
+```
+
+Przerywana ramka: obiekt się buduje, ale żaden model go nie czyta. `dim_date` nie ma przodków, bo generuje kalendarz w SQL; fakty łączą się z nim po `order_date`.
+
+Podgląd gałęzi z terminala: `uv run --env-file .env dbt ls -s +fct_orders` (przodkowie) albo `-s stg_ecommerce__orders+` (wszystko, co zależy od modelu).
+
+## Schemat poglądowy: targety dbt (dev, ci, prod)
+
+> **Działa.** Targety `dev`, `ci` i `prod` są w `profiles.yml`, a `ci.yml` i `pipeline.yml` uruchamiają się na GitHubie. DAG `pipeline` w Airflow jest w testach: zadanie `uv_sync` przeszło.
+
+Target wybiera zmienna `DBT_TARGET` (domyślnie `dev`). Ten sam kod buduje się w trzech datasetach, a różni je to, kto uruchamia i po co.
+
+```mermaid
+flowchart LR
+    subgraph DEV["dev: ty, lokalnie"]
+        direction TB
+        d1["uv run dbt build -s model"] --> d2[("dw_dev: tabele z danymi")]
+    end
+    subgraph CI["ci: Pull Request i push do main"]
+        direction TB
+        c1["dbt build --empty<br/>mf validate-configs"] --> c2[("dw_ci: puste tabele")]
+    end
+    GATE{"Bramka rulesetu main:<br/>status dbt zielony<br/>i review właściciela"}
+    subgraph PROD["prod: pipeline.yml albo DAG pipeline, te same 4 kroki"]
+        direction TB
+        p0["uv sync --frozen<br/>dbt deps"] --> p1["dbt source freshness"] --> p2["dbt build"] --> p3[("dw_prod: tabele z danymi")]
+    end
+    CRON["Airflow lokalnie: cron 01:41<br/>(ADC zamiast WIF)"]
+    STOP1["STOP: merge zablokowany"]
+    STOP2["STOP: kolejne kroki i modele niżej się nie wykonują"]
+    DEV -->|"push gałęzi i Pull Request"| CI
+    CI --> GATE
+    GATE -->|"spełniona: merge, push na main"| PROD
+    CRON -->|"DAG pipeline"| PROD
+    GATE -.->|"czerwony status albo brak review"| STOP1
+    p1 -.->|"źródło za stare"| STOP2
+    p2 -.->|"test pada"| STOP2
+    DEV -.->|"właściciel: push prosto na main, bypass bramki"| PROD
+    classDef stop fill:#fdd,stroke:#c00,color:#600
+    class STOP1,STOP2 stop
+```
+
+Bramka to ruleset `main`: zatrzymuje PR-y collaboratora, a Twój push prosto na `main` ją omija (CI sprawdza go po wypchnięciu). Cztery kroki `prod` to zadania DAG-a (`uv_sync`, `dbt_deps`, `dbt_source_freshness`, `dbt_build`) i kroki jobu; różnią się wyzwalacz, uwierzytelnianie (WIF vs ADC) i kolejka (`concurrency` vs `max_active_runs`).
+
+| Target | Kiedy | Dane |
+|---|---|---|
+| `dev` | piszesz model | prawdziwe, Twoje |
+| `ci` | PR i push do `main` | zero wierszy (`--empty`) |
+| `prod` | zmiana na `main` albo cron w Airflow | prawdziwe, po testach |
+
+| Scenariusz | `dev` | `ci` | `prod` |
+|---|---|---|---|
+| Nowa kolumna `iso_year` | `dbt build -s dim_date` | `--empty`: SQL i kontrakt się budują | tabela z kolumną |
+| Zmiana filtra w metryce `revenue` | `mf query --metrics revenue` | `mf validate-configs` | nowa definicja przychodu |
